@@ -152,4 +152,4 @@ To release, make the tag equal `manifest.json`'s version (no `v`). The release w
 
 AGPL-3.0-only. See [LICENSE](LICENSE).
 
-**Font:** the page uses Nunito, under the SIL Open Font License 1.1 ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)), carried inside `main.js` (regenerate with `npm run fonts`).
+**Fonts:** the default Midnight look uses Plus Jakarta Sans ([assets/fonts/OFL-plus-jakarta-sans.txt](assets/fonts/OFL-plus-jakarta-sans.txt)) and the other colour choices use Nunito ([assets/fonts/OFL.txt](assets/fonts/OFL.txt)), both under the SIL Open Font License 1.1 and carried inside `main.js` (regenerate with `npm run fonts`).

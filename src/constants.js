@@ -185,9 +185,9 @@ const DEFAULT_SETTINGS = {
   period: 'annual',
   /* The welcome screen when the page opens; "Skip this next time" turns it off. */
   welcome: true,
-  /* The page's colours: a palette id from src/palettes.js. Meadow by
+  /* The page's look: a palette id from src/palettes.js. Midnight by
      default; 'discovery' = the page's original Discovery colours. */
-  palette: 'meadow',
+  palette: 'midnight',
   /* The example household (src/example.js). While sample is true the page
      shows the made-up household and reads none of the vault's files;
      realSettings holds the person's own settings whole, so leaving the

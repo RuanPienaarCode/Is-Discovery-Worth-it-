@@ -28,7 +28,7 @@ function mergeSettings(saved) {
 class DiscoveryWorthItPlugin extends Plugin {
   async onload() {
     this.settings = mergeSettings(await this.loadData());
-    /* Nunito, carried inside main.js (src/fonts.js); the page falls back to
+    /* Nunito and Plus Jakarta Sans, carried inside main.js (src/fonts.js); the page falls back to
        the system font until it has loaded */
     this.fonts = makeFontLoader();
     this.fonts.load();

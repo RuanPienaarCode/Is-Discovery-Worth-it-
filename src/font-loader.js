@@ -9,6 +9,8 @@
    Nunito is under the SIL Open Font License 1.1 (assets/fonts/OFL.txt). */
 
 const FAMILY = 'DW Nunito';
+/* Plus Jakarta Sans, the Midnight look's typeface (src/css/midnight.css) */
+const JAKARTA_FAMILY = 'DW Jakarta';
 
 /* base64 → ArrayBuffer, with atob (there in every WebView this runs in) */
 function toBuffer(b64) {
@@ -35,10 +37,15 @@ function makeFontLoader(opts) {
     if (loading) return loading;
     if (!doc || !doc.fonts || !Impl) return Promise.resolve(0);
     const g = gen;
-    const faces = o.faces || require('./fonts').FONTS;
-    loading = Promise.all(Object.keys(faces).map(async w => {
+    /* o.faces (tests): one family under FAMILY; otherwise both families */
+    let sets;
+    if (o.faces) sets = [{ family: FAMILY, faces: o.faces }];
+    else { const F = require('./fonts'); sets = [{ family: FAMILY, faces: F.FONTS }, { family: JAKARTA_FAMILY, faces: F.JAKARTA }]; }
+    const jobs = [];
+    for (const set of sets) for (const w of Object.keys(set.faces)) jobs.push({ family: set.family, w, b64: set.faces[w] });
+    loading = Promise.all(jobs.map(async ({ family, w, b64 }) => {
       try {
-        const face = new Impl(FAMILY, toBuffer(faces[w]), { weight: String(w), style: 'normal', display: 'swap' });
+        const face = new Impl(family, toBuffer(b64), { weight: String(w), style: 'normal', display: 'swap' });
         await face.load();
         /* unloaded while this face was still loading: do not add it */
         if (g !== gen) return 0;
@@ -46,7 +53,7 @@ function makeFontLoader(opts) {
         added.push(face);
         return 1;
       } catch (e) {
-        log.warn(`[discovery-worth-it] font ${w}: ${e && e.message ? e.message : e}`);
+        log.warn(`[discovery-worth-it] font ${family} ${w}: ${e && e.message ? e.message : e}`);
         return 0;
       }
     })).then(n => n.reduce((a, b) => a + b, 0));
@@ -62,4 +69,4 @@ function makeFontLoader(opts) {
   return { load, unload };
 }
 
-module.exports = { makeFontLoader, FAMILY };
+module.exports = { makeFontLoader, FAMILY, JAKARTA_FAMILY };

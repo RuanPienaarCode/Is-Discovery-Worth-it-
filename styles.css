@@ -1295,6 +1295,220 @@
 .dc-budget-found-btns { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
 .dc-empty button.dc-btn.dc-manual-go { margin-top: 10px; }
 
+/* ── Midnight (src/palettes.js) ─────────────────────────────────────────
+   The default look since 29 Nov 2026: a deep ink-navy dashboard with glassy
+   gradient cards, a floating side menu, filled icon badges and an
+   indigo-to-violet main button. Unlike the other palettes it is more than
+   colour: type (Plus Jakarta Sans, src/fonts.js), corner sizes (card 20px,
+   button 12px, field 15px, icon badge 12px), the rail and the open-page
+   marker change too. Words, layout order and spacing are untouched.
+   Rules are (0,4,0) — .dc-page.dc-pal.dc-pal-midnight — so they beat both
+   styles.css and the shared .dc-page.dc-pal rules in palettes.css, which
+   load after this file.
+   Colour tokens follow the palette contract (tests/palettes.test.cjs reads
+   the two token blocks below for WCAG AA, like every palette). Card and
+   rail gradients run between two tested surfaces, so text that passes on
+   both passes on every point between. No coloured glows: shadows are
+   plain black, and the page wash is a dark-to-dark gradient. */
+
+/* tokens: dark */
+.dc-page.dc-pal-midnight {
+  --dc-bg: #070c22;
+  --dc-rail: #050918;
+  --dc-surface: #0e1533;
+  --dc-surface-2: #151e45;
+  --dc-surface-3: #1c2654;
+  --dc-line: rgba(170, 185, 235, 0.12);
+  --dc-line-2: rgba(170, 185, 235, 0.22);
+  --dc-text: #ffffff;
+  --dc-text-2: #d3d9ec;
+  --dc-muted: #a3acc8;
+  --dc-accent: #7b6dff;
+  --dc-accent-rgb: 123, 109, 255;
+  --dc-accent-ink: #aaa1ff;
+  --dc-navy: #5a48f0;
+  --dc-navy-2: #6352f2;
+  --dc-pink: #3fd0ff;
+  --dc-pink-rgb: 63, 208, 255;
+  --dc-pos: #5be3a6;
+  --dc-pos-rgb: 91, 227, 166;
+  --dc-neg: #ff8e8e;
+  --dc-neg-rgb: 255, 142, 142;
+  --dc-amber: #ffd36e;
+  --dc-amber-rgb: 255, 211, 110;
+  --c-bank: #ff78b0; --c-bank-ink: #ff78b0; --c-bank-rgb: 255, 120, 176;
+  --c-health: #34e0c2; --c-health-ink: #34e0c2; --c-health-rgb: 52, 224, 194;
+  --c-gap: #c79bff; --c-gap-ink: #c79bff; --c-gap-rgb: 199, 155, 255;
+  --c-insure: #4cc6ff; --c-insure-ink: #4cc6ff; --c-insure-rgb: 76, 198, 255;
+  --c-life: #ffb661; --c-life-ink: #ffb661; --c-life-rgb: 255, 182, 97;
+  --dc-shadow: 0 20px 27px 0 rgba(0, 0, 0, 0.18);
+  --checkbox-border-color: rgba(226, 232, 240, 0.45);
+  /* Midnight's own: the main button's second stop (white on it ≥ 4.5:1),
+     the badge icon on a product fill, the page wash */
+  --mn-grad-2: #8a45ef;
+  --mn-badge-ink: #070c22;
+  --mn-sheen: rgba(255, 255, 255, 0.2);
+  --mn-wash: linear-gradient(159deg, #0b1336 0%, #070c22 52%, #050918 100%);
+  --mn-field: #0f1535;
+  --mn-field-line: rgba(226, 232, 240, 0.3);
+}
+
+/* tokens: light */
+.theme-light .dc-page.dc-pal-midnight {
+  --dc-bg: #eef1fa;
+  --dc-rail: #ffffff;
+  --dc-surface: #ffffff;
+  --dc-surface-2: #eceffa;
+  --dc-surface-3: #e0e5f5;
+  --dc-line: rgba(20, 28, 70, 0.1);
+  --dc-line-2: rgba(20, 28, 70, 0.18);
+  --dc-text: #0f1530;
+  --dc-text-2: #2f3756;
+  --dc-muted: #59617d;
+  --dc-accent: #5a48f0;
+  --dc-accent-rgb: 90, 72, 240;
+  --dc-accent-ink: #4a37de;
+  --dc-navy: #4a37de;
+  --dc-navy-2: #5442e6;
+  --dc-pink: #0a8fc2;
+  --dc-pink-rgb: 10, 143, 194;
+  --dc-pos: #13784a;
+  --dc-pos-rgb: 19, 120, 74;
+  --dc-neg: #c0302b;
+  --dc-neg-rgb: 192, 48, 43;
+  --dc-amber: #8a5600;
+  --dc-amber-rgb: 138, 86, 0;
+  --c-bank: #d6337a; --c-bank-ink: #b51f62; --c-bank-rgb: 214, 51, 122;
+  --c-health: #0f8f7c; --c-health-ink: #0b6b5d; --c-health-rgb: 15, 143, 124;
+  --c-gap: #8b4fe0; --c-gap-ink: #7535d6; --c-gap-rgb: 139, 79, 224;
+  --c-insure: #1281c4; --c-insure-ink: #0e6499; --c-insure-rgb: 18, 129, 196;
+  --c-life: #b86a00; --c-life-ink: #8a5000; --c-life-rgb: 184, 106, 0;
+  --dc-shadow: 0 20px 27px 0 rgba(20, 28, 70, 0.06);
+  --checkbox-border-color: #59617d;
+  --mn-grad-2: #7a3ae6;
+  --mn-badge-ink: #ffffff;
+  --mn-sheen: rgba(0, 0, 0, 0.14);
+  --mn-wash: linear-gradient(159deg, #f4f6fd 0%, #eef1fa 55%, #e8ecf8 100%);
+  --mn-field: #ffffff;
+  --mn-field-line: rgba(20, 28, 70, 0.3);
+}
+
+/* ── type and corners ── */
+.dc-page.dc-pal.dc-pal-midnight {
+  --dc-font: 'DW Jakarta', 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --dc-radius: 20px;
+  --dc-radius-sm: 12px;
+}
+.dc-page.dc-pal.dc-pal-midnight h1.dc-title { font-size: 30px; letter-spacing: -0.02em; }
+.dc-page.dc-pal.dc-pal-midnight.is-phone h1.dc-title { font-size: 24px; }
+.dc-page.dc-pal.dc-pal-midnight .dc-kicker { letter-spacing: 0.16em; }
+
+/* ── the page wash ── */
+.dc-page.dc-pal.dc-pal-midnight .dc-stage,
+.dc-page.dc-pal.dc-pal-midnight .dc-welcome.dc-hello { background: var(--mn-wash); }
+
+/* ── cards: a glassy gradient between two tested surfaces ── */
+.dc-page.dc-pal.dc-pal-midnight .dc-card,
+.dc-page.dc-pal.dc-pal-midnight .dc-rows,
+.dc-page.dc-pal.dc-pal-midnight .dc-onb-card {
+  background: linear-gradient(127deg, var(--dc-surface-2) 19%, var(--dc-surface) 77%);
+  border-color: var(--dc-line);
+  box-shadow: var(--dc-shadow);
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-pcard { transition: transform 0.2s ease-in-out, border-color 0.2s ease-in-out, box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.dc-page.dc-pal.dc-pal-midnight .dc-kpi::after { height: 3px; border-radius: 3px; }
+
+/* ── icon badges: a filled rounded square, the product's own colour ── */
+.dc-page.dc-pal.dc-pal-midnight .dc-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: linear-gradient(310deg, rgba(0, 0, 0, 0) 35%, var(--mn-sheen)), rgb(var(--p-rgb, 123, 109, 255));
+  color: var(--mn-badge-ink);
+  box-shadow: 0 4px 7px -1px rgba(0, 0, 0, 0.11), 0 2px 4px -1px rgba(0, 0, 0, 0.07);
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-tile .dc-art { color: var(--mn-badge-ink); }
+.dc-page.dc-pal.dc-pal-midnight .dc-tile.is-plain { background: linear-gradient(310deg, var(--dc-navy), var(--mn-grad-2)); color: #ffffff; }
+.dc-page.dc-pal.dc-pal-midnight .dc-tile.is-plain .dc-art { color: #ffffff; }
+.dc-page.dc-pal.dc-pal-midnight .dc-tile.dc-tile-lg { width: 50px; height: 50px; border-radius: 14px; }
+
+/* ── the side menu: a floating glass card on the wide page ── */
+.dc-page.dc-pal.dc-pal-midnight .dc-shell { background: var(--mn-wash); }
+.dc-page.dc-pal.dc-pal-midnight .dc-stage { background: transparent; }
+.dc-page.dc-pal.dc-pal-midnight:not(.is-narrow) .dc-nav {
+  flex-basis: 236px;
+  margin: 14px 0 14px 14px;
+  padding: 20px 14px;
+  border: 1px solid var(--dc-line);
+  border-radius: 20px;
+  background: linear-gradient(127deg, var(--dc-surface) 19%, var(--dc-rail) 77%);
+  box-shadow: var(--dc-shadow);
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-brand { padding-bottom: 16px; border-bottom: 1px solid var(--dc-line); }
+.dc-page.dc-pal.dc-pal-midnight.is-narrow .dc-brand { padding-bottom: 0; border-bottom: 0; }
+.dc-page.dc-pal.dc-pal-midnight .dc-nav-foot { border-radius: 15px; background: var(--dc-surface-2); }
+
+/* menu items: the icon sits in its own small badge; the open page is a
+   filled pill with a primary badge (no marker bar) */
+.dc-page.dc-pal.dc-pal-midnight button.dc-tab {
+  min-height: 44px;
+  padding: 7px 12px 7px 8px;
+  border-radius: 15px;
+  font-size: 14px;
+  transition: background 0.2s ease-in-out, color 0.2s ease-in-out;
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-tab-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--dc-surface-2);
+  transition: background 0.2s ease-in-out;
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-tab-icon .dc-tile-logo,
+.dc-page.dc-pal.dc-pal-midnight .dc-tab-icon .dc-icon { width: 16px; height: 16px; }
+.dc-page.dc-pal.dc-pal-midnight button.dc-tab.is-active {
+  background: var(--dc-surface-3);
+  color: var(--dc-text);
+  font-weight: 600;
+  box-shadow: var(--dc-shadow);
+}
+.dc-page.dc-pal.dc-pal-midnight button.dc-tab.is-active::before { display: none; }
+.dc-page.dc-pal.dc-pal-midnight button.dc-tab.is-active .dc-tab-icon { background: linear-gradient(310deg, var(--dc-navy), var(--mn-grad-2)); }
+.dc-page.dc-pal.dc-pal-midnight button.dc-tab.is-active .dc-tab-icon,
+.dc-page.dc-pal.dc-pal-midnight button.dc-tab.is-active .dc-tab-icon .dc-art { color: #ffffff; }
+.theme-light .dc-page.dc-pal.dc-pal-midnight button.dc-tab.is-active { background: var(--dc-surface); color: var(--dc-text); box-shadow: 0 6px 16px -6px rgba(20, 28, 70, 0.18); }
+
+/* ── buttons: the main one is a gradient, the rest are quiet ── */
+.dc-page.dc-pal.dc-pal-midnight button.dc-btn,
+.dc-page.dc-pal.dc-pal-midnight .dc-onb button.dc-onb-btn { border-radius: 12px; font-weight: 700; transition: border-color 0.2s ease-in-out, box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+.dc-page.dc-pal.dc-pal-midnight button.dc-btn.dc-btn-primary,
+.dc-page.dc-pal.dc-pal-midnight .dc-onb button.dc-onb-btn.is-primary,
+.dc-page.dc-pal.dc-pal-midnight button.dc-hello-go,
+.dc-page.dc-pal.dc-pal-midnight button.dc-seg-btn[aria-pressed="true"] {
+  border-color: transparent;
+  background: linear-gradient(310deg, var(--dc-navy), var(--mn-grad-2));
+  color: #ffffff;
+  box-shadow: 0 4px 7px -1px rgba(0, 0, 0, 0.11), 0 2px 4px -1px rgba(0, 0, 0, 0.07);
+}
+.dc-page.dc-pal.dc-pal-midnight button.dc-hello-go { border-radius: 12px; }
+@media (hover: hover) {
+  .dc-page.dc-pal.dc-pal-midnight button.dc-btn.dc-btn-primary:hover,
+  .dc-page.dc-pal.dc-pal-midnight .dc-onb button.dc-onb-btn.is-primary:hover,
+  .dc-page.dc-pal.dc-pal-midnight button.dc-hello-go:hover { box-shadow: 0 8px 18px -6px rgba(0, 0, 0, 0.4); }
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-seg { border-radius: 12px; background: var(--dc-surface-2); }
+.dc-page.dc-pal.dc-pal-midnight button.dc-seg-btn { border-radius: 9px; }
+
+/* ── fields ── */
+.dc-page.dc-pal.dc-pal-midnight input.dc-inp,
+.dc-page.dc-pal.dc-pal-midnight select.dc-inp {
+  border-radius: 15px;
+  padding: 6px 14px;
+  border-color: var(--mn-field-line);
+  background-color: var(--mn-field);
+}
+.dc-page.dc-pal.dc-pal-midnight .dc-onb .dc-onb-opt { border-radius: 15px; }
+
 /* The Latest tab (src/ui-offers.js), in the page's look (tokens from
    src/styles.css and src/css/palettes.css). Every rule sits under .dc-of.
    A card is the when, a title, one line and who can use it, with a thin
