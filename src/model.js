@@ -152,7 +152,10 @@ function statementView(ms, m) {
 
 function buildStatement(m, settings, milesSummary, opts) {
   const st = settings.status || {};
-  const R = (key, spend) => rate(settings, key, st, { spend });
+  /* `when`: the month the figure is for (a monthly band rate), else the
+     window's last month. Discovery Bank's fees and spend bands change on
+     1 Jan 2027, so a month in 2027 reads the 2027 ones (rates.js). */
+  const R = (key, spend, when) => rate(settings, key, st, { spend, when: when || m.to });
   const r = key => R(key, 0);
   /* Annualise over the months that hold Discovery transactions, so a short
      import is scaled up rather than read as months of nothing (another
@@ -218,7 +221,7 @@ function buildStatement(m, settings, milesSummary, opts) {
   // ── What Discovery Bank costs ────────────────────────────────────────
   /* The published fees of THIS person's product (rates.js BANK_PRODUCTS),
      for the detail texts; the figures counted are always the statements'. */
-  const prod = bankProductOf(settings);
+  const prod = bankProductOf(settings, { when: m.to });
   const onProd = (fee, what) => (fee > 0 ? ` The ${prod.label}'s published ${what} is ${fmtR(fee)} a month.` : '');
   const status = st.money || 'Blue';
   /* the most a band rate pays at your status (the top spend band) */
@@ -257,11 +260,11 @@ function buildStatement(m, settings, milesSummary, opts) {
     const hCap = r('healthyFoodHealthCap');
     const h1 = Math.min(a1, hCap);
     hfHealth += h1 * r('healthyFoodHealthPct') / 100 + Math.min(a2, Math.max(0, hCap - h1)) * r('healthyFoodSecondaryPct') / 100;
-    hfMoney += Math.min(q1, r('healthyFoodMoneyCap')) * R('healthyFoodMoneyPct', spend) / 100;
+    hfMoney += Math.min(q1, r('healthyFoodMoneyCap')) * R('healthyFoodMoneyPct', spend, ym) / 100;
 
     const care = key => over(Math.max(0, inMonth(m, key, ym)) * r('healthyCareShare') / 100);
     hcHealth += Math.min(care(carePrimaryAny), r('healthyCareCap')) * r('healthyCareHealthPct') / 100;
-    hcMoney += Math.min(care(carePrimary), r('healthyCareMoneyCap')) * R('healthyCareMoneyPct', spend) / 100;
+    hcMoney += Math.min(care(carePrimary), r('healthyCareMoneyCap')) * R('healthyCareMoneyPct', spend, ym) / 100;
 
     const fuelCap = r('fuelCap') * Math.max(1, r('fuelDrivers'));
     const fuelD = Math.min(Math.max(0, inMonth(m, driveFuelKeys[0], ym) + inMonth(m, driveFuelKeys[1], ym)), fuelCap);
@@ -269,7 +272,7 @@ function buildStatement(m, settings, milesSummary, opts) {
     fuelCounted += fuelD;
     fuelDrive += fuelD * r('fuelDrivePct') / 100;
     driveEst[ym] = fuelD * r('fuelDrivePct') / 100;
-    fuelMoney += fuelM * R('fuelMoneyPct', spend) / 100;
+    fuelMoney += fuelM * R('fuelMoneyPct', spend, ym) / 100;
   }
 
   const milesLine = num(actual.card)
@@ -829,7 +832,7 @@ function downgradeResult({ settings, st, lines, r, R, m, yr, monthly, avgSpend, 
   if (!suite.creditCard || kind === 'card' || kind === 'transaction' || kind === 'savings') return null;
   const L = key => { const l = lines.find(x => x.key === key && x.group === 'bank'); return l ? l.annual : 0; };
   /* the same rate on the Credit Card Account, at this average card spend */
-  const onCard = key => rate(settings, key, st, { spend: avgSpend, bankKind: 'card' });
+  const onCard = key => rate(settings, key, st, { spend: avgSpend, bankKind: 'card', when: m.to });
   const ratioOf = key => { const now = R(key, avgSpend); return now > 0 ? onCard(key) / now : 1; };
   const fees = r('ccFee') * 12;
   const payments = yr(total(m, 'payt.payments'));

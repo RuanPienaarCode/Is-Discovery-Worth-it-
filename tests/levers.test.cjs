@@ -208,6 +208,27 @@ assert.ok(bigGain >= MIN_GAIN, `the Suite pays for this household (${Math.round(
 near(byId(bigCard, 'upgrade').gain, bigGain, 'big spender: upgrade gain = statement difference less the fees');
 assert.strictEqual(byId(bigCard, 'upgrade').title, 'The Black Suite instead');
 assert.ok(feeYear > 0, 'the Suite costs more a month, and that is netted');
+/* the same household with the same statements, months later: a window that
+   ends in 2027 nets the bank's 2027 fees (they change on 1 Jan 2027). A
+   spend above every band's top earns the same rewards either year, so the
+   gain moves by exactly the change in the Suite's extra fee. */
+{
+  const M27 = ['2027-03', '2027-04', '2027-05', '2027-06', '2027-07', '2027-08'];
+  const rekey = w => {
+    const figures = {};
+    for (const [k, f] of Object.entries(w.figures)) {
+      const perMonth = {};
+      MONTHS.forEach((ym, i) => { perMonth[M27[i]] = f.perMonth[ym]; });
+      figures[k] = Object.assign({}, f, { perMonth });
+    }
+    return Object.assign({}, w, { from: M27[0], to: M27[5], months: M27, dataMonths: M27, figures });
+  };
+  const fee27 = (bankProductOf(bigSuiteS, { when: '2027-08' }).total - bankProductOf(bigCardS, { when: '2027-08' }).total) * 12;
+  assert.strictEqual(fee27, 4320, 'Black Suite R654 less Black Credit Card Account R294, a year');
+  assert.strictEqual(feeYear, 3960, 'and in 2026: R605 less R275');
+  const up27 = byId(run(bigCardS, { m: rekey(mBig) }), 'upgrade');
+  near(up27.gain, bigGain + feeYear - fee27, 'a 2027 window: the upgrade nets the 2027 fees', 1e-6);
+}
 /* a small household: every gain under R100 is dropped */
 const mTiny = window_({ 'fee.account': fig(40), 'spend.card': fig(300) });
 const tiny = run(Object.assign(settings(), { bankKind: 'transaction' }), { m: mTiny, products: Object.assign({}, ALL, { insure: false }), vitality: { money: true, health: false, drive: false } });

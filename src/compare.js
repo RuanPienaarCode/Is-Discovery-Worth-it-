@@ -24,7 +24,7 @@ const { PERIODS, priceValidFor } = require('./market');
    y2027: the prices (and any label or cover note that changes) from
    1 January 2027, read by priceAt() — Discovery Health plan comparison
    2027 (30 Sep 2026), still to be approved by the Council for Medical
-   Schemes. Sources fetched 21 Oct 2026, checked again 3 Nov 2026. */
+   Schemes. Sources fetched 21 Oct 2026, checked again 3 Nov and 29 Nov 2026. */
 const DHMS = 'Discovery Health plan comparison 2026 (1 Apr – 31 Dec 2026); 2027 prices from the 2027 plan comparison (from 1 Jan 2027, awaiting CMS approval)';
 /* Discovery Gap Core on an Essential plan, oldest member 0–54, a month:
    R317 for one person, R572 for a family (R171 and R295 on Classic plans).
@@ -49,13 +49,13 @@ const HEALTH_PLANS = [
   { id: 'bonEssentialSelect', scheme: 'Bonitas', plan: 'BonEssential Select', main: 2345, adult: 1718, child: 774, y2027: { main: 2526, adult: 1850, child: 834 }, network: 'Network hospitals', dayToDay: 'Hospital plan, screenings only', source: 'Bonitas Annexure A 2026 (from 1 Jan 2026); Bonitas 2027 plan brochures (Oct 2026, from 1 Jan 2027, awaiting CMS approval)',
     cover: { doctors: 'no', psychology: 'limited', babies: 'no', checkups: 'limited' },
     coverNote: { doctors: 'no GP or specialist cover out of hospital', psychology: 'PMBs, plus Bonitas\'s Mental Health Programme', babies: 'maternity only: no baby visits under 2, no immunisations', checkups: 'no child immunisations', hospital: 'network hospitals: 30% co-payment elsewhere' } },
-  { id: 'bonStandardSelect', scheme: 'Bonitas', plan: 'Standard Select', main: 5431, adult: 4700, child: 1590, network: 'Network hospitals', dayToDay: 'Day-to-day limit, nominated network GPs', source: 'Bonitas Annexure A 2026 (from 1 Jan 2026); not in Bonitas\'s 2027 brochures, so no 2027 price',
+  { id: 'bonStandardSelect', scheme: 'Bonitas', plan: 'Standard Select', main: 5431, adult: 4700, child: 1590, network: 'Network hospitals', dayToDay: 'Day-to-day limit, nominated network GPs', source: 'Bonitas Annexure A 2026 (from 1 Jan 2026); not in Bonitas\'s 2027 all-plans brochure (2 Oct 2026): 2027 Standard uses a hospital list at R6 474 / R5 612 / R1 900, with no like-for-like Standard Select price, so no 2027 price',
     cover: { doctors: 'limited', psychology: 'yes', babies: 'yes', checkups: 'yes' },
     coverNote: { doctors: 'two nominated network GPs each; specialists on referral from a day-to-day limit', psychology: 'R20 310 a family in and out of hospital', babies: '12 antenatal visits, four baby visits under 2, private immunisations', checkups: 'flu, Pap smear, mammogram, lipogram', hospital: 'network hospitals: 30% co-payment elsewhere' } },
-  { id: 'momIngwe', scheme: 'Momentum', plan: 'Ingwe (Ingwe network)', banded: true, maxChildren: 0, main: 3590, adult: 3590, child: 1058, y2027: { main: 3873, adult: 3873, child: 1141, dayToDay: 'Unlimited network GP visits; income R24 501+ band; every child charged' }, network: 'Ingwe network', dayToDay: 'Unlimited network GP visits; income R23 501+ band; every child charged', source: 'Momentum Medical Scheme 2026 brochure; 2027 brochure (29 Sep 2026, from 1 Jan 2027, awaiting approval)',
+  { id: 'momIngwe', scheme: 'Momentum', plan: 'Ingwe (Ingwe network)', banded: true, maxChildren: 0, main: 3590, adult: 3590, child: 1058, y2027: { main: 3873, adult: 3873, child: 1141, dayToDay: 'Unlimited network GP visits; income R24 501+ band; every child charged' }, network: 'Ingwe network', dayToDay: 'Unlimited network GP visits; income R23 501+ band; every child charged', source: 'Momentum Medical Scheme 2026 brochure; 2027 brochure (PDF dated 18 Nov 2026, from 1 Jan 2027, submitted to the CMS, awaiting the Registrar\'s approval)',
     cover: { doctors: 'limited', psychology: 'no', babies: 'limited', checkups: 'limited' },
     coverNote: { doctors: 'Ingwe network GPs only; two specialist visits a family, pre-authorised', psychology: 'PMBs only, at State facilities', babies: 'one paediatrician visit in year one; emergency caesareans only', checkups: 'no mammogram listed', hospital: 'Ingwe network hospitals: 30% co-payment elsewhere' } },
-  { id: 'momCustom', scheme: 'Momentum', plan: 'Custom (Associated)', main: 2585, adult: 1956, child: 916, y2027: { main: 2789, adult: 2110, child: 988 }, network: 'Associated hospitals, State chronic provider', dayToDay: 'Hospital plan; HealthSaver optional', source: 'Momentum Medical Scheme 2026 brochure; 2027 brochure (29 Sep 2026, from 1 Jan 2027, awaiting approval)',
+  { id: 'momCustom', scheme: 'Momentum', plan: 'Custom (Associated)', main: 2585, adult: 1956, child: 916, y2027: { main: 2789, adult: 2110, child: 988 }, network: 'Associated hospitals, State chronic provider', dayToDay: 'Hospital plan; HealthSaver optional', source: 'Momentum Medical Scheme 2026 brochure; 2027 brochure (PDF dated 18 Nov 2026, from 1 Jan 2027, submitted to the CMS, awaiting the Registrar\'s approval)',
     cover: { doctors: 'no', psychology: 'no', babies: 'yes', checkups: 'yes' },
     coverNote: { doctors: 'no out-of-hospital GP or specialist cover (HealthSaver+ only)', psychology: 'out of hospital only from HealthSaver+', babies: '12 antenatal visits, two paediatrician visits in year one, immunisations to 6', checkups: 'mammogram, Pap/HPV, health assessment', hospital: 'R2 000 for each admission; plus 30% outside Associated hospitals' } },
   { id: 'medValuePrime', scheme: 'Medshield', plan: 'MediValue Prime', main: 3207, adult: 2802, child: 906, y2027: { main: 3465, adult: 3027, child: 978 }, network: 'Prime network', dayToDay: 'Day-to-day limit', source: 'Medshield 2026 benefit guides (Nov 2025); 2027 contributions (Sep 2026, from 1 Jan 2027, awaiting CMS approval)',
@@ -64,16 +64,16 @@ const HEALTH_PLANS = [
   { id: 'medPlusCompact', scheme: 'Medshield', plan: 'MediPlus Compact', main: 4938, adult: 3522, child: 1113, y2027: { main: 5382, adult: 3840, child: 1212 }, network: 'Compact network', dayToDay: 'Day-to-day limit', source: 'Medshield 2026 benefit guides (Nov 2025); 2027 contributions (Sep 2026, from 1 Jan 2027, awaiting CMS approval)',
     cover: { doctors: 'limited', psychology: 'yes', babies: 'yes', checkups: 'yes' },
     coverNote: { doctors: 'network GPs compulsory: two other visits a family, then 40% co-payment', psychology: 'R40 300 a family, counselling included', babies: '12 antenatal visits, two paediatrician visits under 2', checkups: 'flu, Pap smear, mammogram', hospital: 'Compact network: 30% upfront co-payment elsewhere' } },
-  { id: 'fedFlexi2Elect', scheme: 'Fedhealth', plan: 'flexiFED 2Elect (Savings Plan)', main: 3810, adult: 3403, child: 1131, network: 'Elect network', dayToDay: 'Savings, threshold, network GP', source: 'Fedhealth combined contributions 2026 (Aon copy)', unconfirmed: true, unconfirmedWhy: 'fedhealth.co.za could not be opened, so this is a broker\'s copy of Fedhealth\'s table; its 2027 prices are published there but could not be read.',
+  { id: 'fedFlexi2Elect', scheme: 'Fedhealth', plan: 'flexiFED 2Elect (Savings Plan)', main: 3810, adult: 3403, child: 1131, y2027: { main: 4177, adult: 3731, child: 1240, coverNote: { hospital: 'any private hospital, but R16 570 excess on every planned admission' } }, network: 'Elect network', dayToDay: 'Savings, threshold, network GP', source: 'Fedhealth flexiFED Savings Plans Rates & Benefits Guide 2026 (fedhealth.co.za, Oct 2025); 2027 guide (fedhealth.co.za, Sep 2026, from 1 Jan 2027, CMS approval not stated in the guide)',
     cover: { doctors: 'limited', psychology: 'limited', babies: 'yes', checkups: 'yes' },
     coverNote: { doctors: 'GPs and specialists from savings, then network GPs at a 20% co-payment', psychology: '15 PMB consultations, then savings; no mental health programme', babies: '8 antenatal visits, two scans, one paediatrician visit, immunisations to 12', checkups: 'flu for everyone, Pap smear, mammogram', hospital: 'any private hospital, but R15 950 excess on every planned admission' } },
-  { id: 'fedMyFed', scheme: 'Fedhealth', plan: 'myFED', banded: true, main: 4052, adult: 4052, child: 1281, network: 'Network hospitals', dayToDay: 'Network GP; household income R21 652+ band', source: 'Fedhealth combined contributions 2026 (Aon copy)', unconfirmed: true, unconfirmedWhy: 'fedhealth.co.za could not be opened, so this is a broker\'s copy of Fedhealth\'s table; its 2027 prices are published there but could not be read.',
+  { id: 'fedMyFed', scheme: 'Fedhealth', plan: 'myFED', banded: true, main: 4052, adult: 4052, child: 1281, y2027: { main: 4376, adult: 4376, child: 1383, dayToDay: 'Network GP; household income R22 496+ band' }, network: 'Network hospitals', dayToDay: 'Network GP; household income R21 652+ band', source: 'Fedhealth myFED Individual Option brochure 2026 (fedhealth.co.za, Oct 2025); myFED Rates & Benefits Guide 2027 (fedhealth.co.za, Sep 2026, from 1 Jan 2027, CMS approval not stated in the guide)',
     cover: { doctors: 'limited', psychology: 'no', babies: 'limited', checkups: 'limited' },
     coverNote: { doctors: 'one nominated network GP; two specialist visits a family', psychology: 'two GP mental-health consultations only', babies: 'antenatal with the GP only; no paediatrician visits listed', checkups: 'no Pap smear or mammogram listed', hospital: 'myFED network hospitals: 30% co-payment elsewhere (list not published)' } },
-  { id: 'bestBeat2Net', scheme: 'Bestmed', plan: 'Beat2 Network', main: 2775, adult: 2156, child: 1167, y2027: { main: 2983, adult: 2318, child: 1220, coverNote: { hospital: 'network hospitals: up to R15 626 co-payment elsewhere' } }, network: 'Network hospitals', dayToDay: 'Medical savings account', source: 'Bestmed Annexure A 2026 (from 1 Jan 2026); Beat brochures 2027 (30 Sep 2026, from 1 Jan 2027)',
+  { id: 'bestBeat2Net', scheme: 'Bestmed', plan: 'Beat2 Network', main: 2775, adult: 2156, child: 1167, y2027: { main: 2983, adult: 2318, child: 1220, coverNote: { hospital: 'network hospitals: up to R15 626 co-payment elsewhere' } }, network: 'Network hospitals', dayToDay: 'Medical savings account', source: 'Bestmed Annexure A 2026 (from 1 Jan 2026); Beat brochures 2027 (30 Sep 2026, from 1 Jan 2027, awaiting CMS approval)',
     cover: { doctors: 'limited', psychology: 'limited', babies: 'limited', checkups: 'yes' },
     coverNote: { doctors: 'any GP, from savings', psychology: 'from savings, plus 15 PMB sessions', babies: 'maternity from risk; baby visits from savings', checkups: 'flu, mammogram, Pap smear, child immunisations', hospital: 'network hospitals: up to R15 025 co-payment elsewhere' } },
-  { id: 'bestBeat3Net', scheme: 'Bestmed', plan: 'Beat3 Network', main: 4062, adult: 2898, child: 1434, y2027: { main: 4367, adult: 3115, child: 1542, coverNote: { hospital: 'network hospitals: up to R15 626 co-payment elsewhere' } }, network: 'Network hospitals', dayToDay: 'Medical savings account', source: 'Bestmed Annexure A 2026 (from 1 Jan 2026); Beat brochures 2027 (30 Sep 2026, from 1 Jan 2027)',
+  { id: 'bestBeat3Net', scheme: 'Bestmed', plan: 'Beat3 Network', main: 4062, adult: 2898, child: 1434, y2027: { main: 4367, adult: 3115, child: 1542, coverNote: { hospital: 'network hospitals: up to R15 626 co-payment elsewhere' } }, network: 'Network hospitals', dayToDay: 'Medical savings account', source: 'Bestmed Annexure A 2026 (from 1 Jan 2026); Beat brochures 2027 (30 Sep 2026, from 1 Jan 2027, awaiting CMS approval)',
     cover: { doctors: 'limited', psychology: 'limited', babies: 'limited', checkups: 'yes' },
     coverNote: { doctors: 'any GP, from larger savings', psychology: 'from savings, plus 15 PMB sessions', babies: '9 antenatal visits; baby visits from savings', checkups: 'flu, mammogram, Pap smear, child immunisations', hospital: 'network hospitals: up to R15 025 co-payment elsewhere' } },
 ];
@@ -135,9 +135,9 @@ const HEALTH_OWN = [
    multiples are not like for like: Discovery's sit on top of the plan's own
    rate, the others are the total. y2027: the price (and name) from
    1 January 2027 where it is published. Sources fetched 21 Oct 2026,
-   checked again 3 Nov 2026. */
+   checked again 3 Nov and 29 Nov 2026. */
 const GAP_PLANS = [
-  { id: 'dgComprehensive', provider: 'Discovery', plan: 'Gap Comprehensive', discovery: true, monthly: 457, y2027: { monthly: 498, plan: 'Gap 500' }, cover: 'Up to 500% on top of the plan (Classic plans, oldest 0–54)', source: 'Discovery Gap Cover brochure 2026; 2027 brochure (19 Oct 2026, renamed Gap 500)' },
+  { id: 'dgComprehensive', provider: 'Discovery', plan: 'Gap Comprehensive', discovery: true, monthly: 457, y2027: { monthly: 498, plan: 'Gap 500' }, cover: 'Up to 500% on top of the plan (Classic plans, oldest 0–54)', source: 'Discovery Gap Cover brochure 2026; 2027 brochure (PDF dated 23 Nov 2026, renamed Gap 500)' },
   { id: 'turnberryLaunch', provider: 'Turnberry', plan: 'Launch', monthly: 185, y2027: { monthly: 191 }, cover: 'Up to 350%; one co-payment a year up to R4 400 (R5 000 in 2027)', source: 'Turnberry brochure 2026; Turnberry brochure 2027 (Sep 2026)' },
   { id: 'stratumMeridian400', provider: 'Stratum', plan: 'Meridian400', monthly: 352, y2027: { monthly: 385 }, cover: '400%; co-payments covered', source: 'Stratum 2026 individual product range; Stratum 2027 premium overview (Oct 2026, from 1 Jan 2027)' },
   { id: 'stratumCompact300', provider: 'Stratum', plan: 'Compact300', monthly: 439, y2027: { monthly: 481 }, cover: '300%; co-payments up to R20 000 (R22 000 in 2027)', source: 'Stratum 2026 individual product range; Stratum 2027 premium overview (Oct 2026, from 1 Jan 2027)' },
@@ -155,17 +155,17 @@ const GAP_PLANS = [
    so it is worth about X% a year, paid at the end, and only if you stay
    claim-free. A programme that depends on driving less, or is an extra
    paid-for add-on, counts 0 and is named in the note. Sources fetched
-   21 Oct 2026 and checked again 3 Nov 2026. */
+   21 Oct 2026 and checked again 3 Nov and 29 Nov 2026. */
 const INSURERS = [
-  { id: 'outsurance', name: 'OUTsurance', rewardPct: 10, rewardNote: 'OUTbonus: 10% of the premiums you paid, back after 3 claim-free years, then after every further claim-free stretch', source: 'outsurance.co.za/outbonus, fetched 3 Nov 2026' },
-  { id: 'miway', name: 'MiWay', rewardPct: 10, rewardNote: 'Micashback: 10% of the premiums you paid, back every 2 claim-free years', source: 'MiWay Micashback brochure and terms, fetched 3 Nov 2026' },
-  { id: 'santam', name: 'Santam', rewardPct: 10, rewardNote: 'CashBack: 10% of the premiums you paid, back after 3 claim-free years (from 1 Jul 2026, so the first payout is in 2029)', source: 'santam.co.za blog: Santam CashBack (Jul 2026), fetched 3 Nov 2026' },
-  { id: 'kingprice', name: 'King Price', rewardPct: 0, rewardNote: 'Premium drops as the car ages; up to 20% multi-car discount (in the quote)', source: 'kingprice.co.za blog, 27 May 2026' },
-  { id: 'momentum', name: 'Momentum Insure', rewardPct: 0, rewardNote: 'Safety Returns: up to 30% of premiums back a year by driving points — not counted', source: 'momentum.co.za Safety Returns, fetched 21 Oct 2026' },
+  { id: 'outsurance', name: 'OUTsurance', rewardPct: 10, rewardNote: 'OUTbonus: 10% of the premiums you paid, back after 3 claim-free years, then after every further claim-free stretch', source: 'outsurance.co.za/outbonus, fetched 29 Nov 2026' },
+  { id: 'miway', name: 'MiWay', rewardPct: 10, rewardNote: 'Micashback: 10% of the premiums you paid, back every 2 claim-free years', source: 'miway.co.za Micashback terms, fetched 29 Nov 2026' },
+  { id: 'santam', name: 'Santam', rewardPct: 10, rewardNote: 'CashBack: 10% of the premiums you paid, back after 36 claim-free months, then every 12 months (from 1 Jul 2026, so the first payout is in 2029)', source: 'santam.co.za blog: Santam CashBack (30 Jul 2026), fetched 29 Nov 2026' },
+  { id: 'kingprice', name: 'King Price', rewardPct: 0, rewardNote: 'Premium drops as the car ages; up to 20% multi-car discount (in the quote)', source: 'kingprice.co.za/personal-insurance/car-insurance, fetched 29 Nov 2026' },
+  { id: 'momentum', name: 'Momentum Insure', rewardPct: 0, rewardNote: 'Safety Returns: up to 30% of premiums back a year by driving points — not counted', source: 'momentum.co.za Safety Returns, fetched 29 Nov 2026' },
   { id: 'naked', name: 'Naked', rewardPct: 0, rewardNote: 'No claim-free refund; CoverPause cuts days the car is parked', source: 'naked.insure (CoverPause; 2026 cost guide)' },
-  { id: 'pineapple', name: 'Pineapple', rewardPct: 0, rewardNote: 'Up to 30% back in months you drive 300 km or less — not counted', source: 'pineapple.co.za/car-insurance, fetched 21 Oct 2026' },
-  { id: 'dialdirect', name: 'Dialdirect', rewardPct: 0, rewardNote: 'Payback Bonus is an add-on you pay extra for — not counted', source: 'dialdirect.co.za/car-insurance, fetched 21 Oct 2026' },
-  { id: 'budget', name: 'Budget Insurance', rewardPct: 0, rewardNote: 'Cash Back Bonus is an add-on you pay extra for (15% of premiums after 2 claim-free years, then 10%) — not counted', source: 'budgetinsurance.co.za/benefits/cash-back-bonus, fetched 3 Nov 2026' },
+  { id: 'pineapple', name: 'Pineapple', rewardPct: 0, rewardNote: 'Up to 30% back in months you drive 300 km or less — not counted', source: 'pineapple.co.za/car-insurance, fetched 29 Nov 2026' },
+  { id: 'dialdirect', name: 'Dialdirect', rewardPct: 0, rewardNote: 'Payback Bonus is an add-on you pay extra for — not counted', source: 'dialdirect.co.za/car-insurance, fetched 29 Nov 2026' },
+  { id: 'budget', name: 'Budget Insurance', rewardPct: 0, rewardNote: 'Cash Back Bonus is an optional add-on (15% of premiums after 2 claim-free years, then 10%; the page gives no price) — not counted', source: 'budgetinsurance.co.za/benefits/cash-back-bonus, fetched 29 Nov 2026' },
 ];
 
 /* Individual risk-cover insurers to quote against an employer scheme.
@@ -174,13 +174,13 @@ const INSURERS = [
    off inside the quote, so they are not counted again. Sources fetched
    22 Oct 2026. */
 const LIFE_OFFERS = [
-  { id: 'discoveryLife', name: 'Discovery Life (individual)', rewardNote: 'Discounts up to 48% with Vitality, Discovery Health or Discovery Bank; PayBack up to 50% of premiums', source: 'discovery.co.za/life-insurance/discounts-and-paybacks, fetched 3 Nov 2026' },
-  { id: 'momentumMyriad', name: 'Momentum Myriad', rewardNote: 'LifeReturns: up to 35% off after a health assessment', source: 'momentum.co.za life cover (2026)' },
+  { id: 'discoveryLife', name: 'Discovery Life (individual)', rewardNote: 'Discounts up to 48% with Vitality, Discovery Health or Discovery Bank; PayBack up to 50% of premiums', source: 'discovery.co.za/life-insurance/discounts-and-paybacks, fetched 29 Nov 2026' },
+  { id: 'momentumMyriad', name: 'Momentum Myriad', rewardNote: 'LifeReturns: up to 35% off after a health assessment', source: 'momentum.co.za LifeReturns premium discount, fetched 29 Nov 2026' },
   { id: 'brightrock', name: 'BrightRock', rewardNote: 'Needs-matched cover, no reward programme', source: 'brightrock.co.za, fetched 22 Oct 2026' },
   { id: 'oldmutual', name: 'Old Mutual', source: 'oldmutual.co.za (quote only), fetched 22 Oct 2026' },
   { id: 'sanlam', name: 'Sanlam', rewardNote: 'Indie Wealth Bonus invests up to 100% of the premium, less the older you start (not counted)', source: 'sanlam.co.za (quote only), fetched 22 Oct 2026' },
   { id: 'liberty', name: 'Liberty', source: 'liberty.co.za (quote only), fetched 22 Oct 2026' },
-  { id: 'outsuranceLife', name: 'OUTsurance Life', rewardNote: 'Life cover from R132 a month (a "from" price with no cover amount or age given)', source: 'outsurance.co.za/life-insurance, fetched 3 Nov 2026' },
+  { id: 'outsuranceLife', name: 'OUTsurance Life', rewardNote: 'Life cover from R115 a month (a "from" price; its example is a 30-year-old man with R500 000 cover)', source: 'outsurance.co.za/life-insurance and /adverts/life-insurance, fetched 29 Nov 2026' },
   { id: 'bidvestLife', name: 'Bidvest Life', rewardNote: 'Income protection specialist', source: 'bidvestlife.co.za (quote only), fetched 22 Oct 2026' },
 ];
 /* Individual life cover alone, R per month per R1 000 000, healthy male
@@ -191,30 +191,30 @@ const LIFE_OFFERS = [
    premiums of R99–R144 per R1 000 000 at 35–45), so a quote beats it.
    Severe illness and income protection come on top and have no published
    2026 figure. */
-const LIFE_BENCHMARK = { source: 'Peter Pyburn (FSP 2995), "What life insurance will cost", updated 10 Aug 2026 (ages 40 and 45)', unconfirmed: true, bands: [{ from: 38, to: 42, low: 240, high: 350 }, { from: 43, to: 47, low: 300, high: 450 }] };
+const LIFE_BENCHMARK = { source: 'Peter Pyburn (FSP 2995), "What life insurance will cost", updated 10 Aug 2026 (ages 40 and 45), re-read 29 Nov 2026', unconfirmed: true, bands: [{ from: 38, to: 42, low: 240, high: 350 }, { from: 43, to: 47, low: 300, high: 450 }] };
 /* Household contents insurers. per100k: R a month per R100 000 of
    contents, worked out from a published example (premium ÷ contents);
    the rest publish no price, so they wait for a quote. Premiums depend on
    the suburb, security and excess. rewardPct as for INSURERS. Sources
    fetched 22 Oct 2026. */
 const HOME_INSURERS = [
-  { id: 'kingprice', name: 'King Price', per100k: 620 / 6.5, rewardNote: 'Example: R620 a month for R650 000, R3 000 excess (Centurion); one example, so your suburb and security change it', source: 'King Price blog, best home contents insurance (27 May 2026)', unconfirmed: true, unconfirmedWhy: 'A single published example, not a rate table.' },
-  { id: 'discovery', name: 'Discovery Insure', rewardNote: 'An asset inventory assessment so your contents are insured at the right value', source: 'discovery.co.za/car-and-home-insurance/home-insurance, fetched 3 Nov 2026' },
+  { id: 'kingprice', name: 'King Price', per100k: 620 / 6.5, rewardNote: 'Example: roughly R620 a month for R650 000 (Centurion; the same story has a R3 000 excess); one example, so your suburb and security change it', source: 'King Price blog, best home contents insurance (27 May 2026), re-read 29 Nov 2026', unconfirmed: true, unconfirmedWhy: 'A single published example, not a rate table.' },
+  { id: 'discovery', name: 'Discovery Insure', rewardNote: 'An asset inventory assessment so your contents are insured at the right value', source: 'discovery.co.za/car-and-home-insurance/home-insurance, fetched 29 Nov 2026' },
   { id: 'iwyze', name: 'iWYZE (Old Mutual)', rewardNote: 'Car and contents together save 5% on average', source: 'iwyze.co.za/home/bundle-and-save (23 Sep 2026)' },
-  { id: 'budget', name: 'Budget Insurance', rewardNote: '10–15% off car and home together', source: 'budgetinsurance.co.za/home-insurance, fetched 22 Oct 2026' },
-  { id: 'outsurance', name: 'OUTsurance', rewardPct: 10, rewardNote: 'OUTbonus: 10% of the premiums you paid, back after 3 claim-free years', source: 'outsurance.co.za/outbonus, fetched 3 Nov 2026' },
-  { id: 'dialdirect', name: 'Dialdirect', rewardPct: 0, rewardNote: 'Payback Bonus is an add-on you pay extra for (25% of 4 years of premiums, at most one year\'s premium) — not counted', source: 'dialdirect.co.za/home-insurance, fetched 3 Nov 2026' },
+  { id: 'budget', name: 'Budget Insurance', rewardNote: '10–15% off car and home together', source: 'budgetinsurance.co.za/home-insurance, fetched 29 Nov 2026' },
+  { id: 'outsurance', name: 'OUTsurance', rewardPct: 10, rewardNote: 'OUTbonus: 10% of the premiums you paid, back after 3 claim-free years', source: 'outsurance.co.za/outbonus, fetched 29 Nov 2026' },
+  { id: 'dialdirect', name: 'Dialdirect', rewardPct: 0, rewardNote: 'Payback Bonus is an add-on you pay extra for (25% of 4 years of premiums, at most one year\'s premium) — not counted', source: 'dialdirect.co.za/home-insurance, fetched 29 Nov 2026' },
   { id: 'miway', name: 'MiWay', source: 'miway.co.za (quote only), fetched 22 Oct 2026' },
   { id: 'santam', name: 'Santam', source: 'santam.co.za (quote only), fetched 22 Oct 2026' },
   { id: 'naked', name: 'Naked', source: 'naked.insure (quote only), fetched 22 Oct 2026' },
-  { id: 'pineapple', name: 'Pineapple', rewardNote: '"My Things" for contents under R100 000, Household Contents from R100 000', source: 'pineapple.co.za home terms (quote only), fetched 3 Nov 2026' },
+  { id: 'pineapple', name: 'Pineapple', rewardNote: '"My Things" for contents under R100 000, Household Contents from R100 000', source: 'pineapple.co.za home terms (quote only), fetched 29 Nov 2026' },
 ];
 /* What contents cover costs across the market, R a month per R100 000:
    King Price's "R400–R900 for R500 000–R800 000" (R50–R180 at the extremes,
    R80–R113 read pair by pair) and a broker's "R150–R400 for R300 000"
    (R50–R133) put it at about R50–R135. Both are examples, not rate tables,
    and the broker's is from 2024. */
-const HOME_RANGE = { low: 50, high: 135, source: 'King Price blog (27 May 2026); InsureEasy Brokers blog (17 Sep 2024)', unconfirmed: true };
+const HOME_RANGE = { low: 50, high: 135, source: 'King Price blog (27 May 2026, re-read 29 Nov 2026); InsureEasy Brokers blog (17 Sep 2024)', unconfirmed: true };
 
 /* The period each table's prices are good for (market.js PERIODS):
    Discovery Health's from 1 Apr 2026 to 31 Mar 2027, the other schemes' and

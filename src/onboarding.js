@@ -55,8 +55,10 @@ const LEVELS = [
    export must not stop the questions. */
 function suitesList() {
   try {
-    const s = require('./rates').SUITES;
-    return Array.isArray(s) && s.length ? s : FALLBACK_SUITES;
+    const r = require('./rates');
+    const s = r.SUITES;
+    /* the fees in force today (2027 fees from 1 Jan 2027) */
+    return Array.isArray(s) && s.length ? (typeof r.suiteAt === 'function' ? s.map(x => r.suiteAt(x, new Date())) : s) : FALLBACK_SUITES;
   } catch (e) { return FALLBACK_SUITES; }
 }
 /* The benefits to ask about: benefits.js benefitsFor(products, settings,

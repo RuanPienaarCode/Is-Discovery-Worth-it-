@@ -405,6 +405,7 @@ function mountBottomLine(root, ctx) {
         save: () => plugin.saveSettings(),
         onDone: async () => { clear(wrap); await refresh(); scroller().scrollTop = 0; },
         onLeave: () => plugin.setManual(false),
+        now,
       });
       applyWidth();
       return;
@@ -1795,7 +1796,8 @@ function mountBottomLine(root, ctx) {
      option, ignoring anything they typed. */
   function defaultRate(key) {
     const s = cur ? cur.eff : plugin.settings;
-    return rate({ rates: {}, suite: s.suite, bankKind: s.bankKind, bankFees: s.bankFees }, key, s.status);
+    /* as published today: the bank's fees and bands change on 1 Jan 2027 */
+    return rate({ rates: {}, suite: s.suite, bankKind: s.bankKind, bankFees: s.bankFees }, key, s.status, { when: now() });
   }
 
   function rateInput(parent, key) {
@@ -2222,7 +2224,7 @@ function mountBottomLine(root, ctx) {
     for (const q of manualQuestions(s)) {
       const g = el(body, 'div', 'dc-fgrid');
       if (q.id === 'fees') {
-        const pub = publishedFees(s);
+        const pub = publishedFees(s, now());
         const { f, hint: fh } = field(g, 'Discovery Bank fees');
         const sel = el(f, 'select', 'dc-inp dropdown');
         for (const [v, text] of [['published', 'The published fee for my package'], ['typed', 'What I typed']]) { const o = el(sel, 'option', null, text); o.value = v; }

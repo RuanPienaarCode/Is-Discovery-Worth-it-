@@ -183,7 +183,10 @@ function resolveProducts(settings, detected) {
    paid for, read from the Discovery account notes and the fee lines.
      kind: 'suite' (a transaction account and a credit card), 'card' (a
            credit card only), 'transaction', 'savings', or null
-     tier: the SUITES id whose fee is nearest what the budget shows, or null
+     tier: the SUITES id whose fee is nearest what the budget shows, or null.
+           The fee is matched against the 2026 fees and the 2027 ones (from
+           1 Jan 2027), the year in force in the month seen first; feeYear
+           says which year's fee it matched (null when there is no tier)
      vitalityMoney: true when the statements show you pay for Vitality Money,
            by any of: a Vitality Money premium line (however it is worded,
            constants RULES), a monthly fee that matches a Suite's whole fee
@@ -231,14 +234,17 @@ function detectBanking(budget, opts) {
   const latest = Object.keys(byMonth).filter(ym => byMonth[ym].hasAccount).sort().pop();
   const seen = latest ? byMonth[latest] : null;
 
-  let tier = null, tierWhy = '', vmInFee = false;
+  let tier = null, tierWhy = '', vmInFee = false, feeYear = null;
   const suites = Array.isArray(rates.SUITES) ? rates.SUITES : [];
   if (seen && seen.total > 0 && suites.some(s => Number.isFinite(s.fee))) {
     /* a credit card on its own is priced by the card's own fees */
     const target = s => (kind === 'card' ? s.creditCard : s);
     const close = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= Math.max(5, b * 0.1);
     let best = null;
-    for (const s of suites) {
+    /* every year's fees, the year in force in the month seen first: a tie
+       on the gap goes to it, and a fee that moved on 1 Jan is still read */
+    const feeSets = suites.flatMap(s0 => rates.bankFeeDates(latest).map(when => { const s = rates.suiteAt(s0, when); return { s, year: s.feeYear || 2026 }; }));
+    for (const { s, year } of feeSets) {
       const t = target(s);
       if (!t) continue;
       const parts = t.feeParts || {};
@@ -247,10 +253,10 @@ function detectBanking(budget, opts) {
       if (close(seen.account, parts.account)) gaps.push(Math.abs(seen.account - parts.account) / parts.account);
       if (!gaps.length) continue;
       const gap = Math.min(...gaps);
-      if (!best || gap < best.gap) best = { id: s.id, label: t.label || s.label || s.id, gap, t };
+      if (!best || gap < best.gap) best = { id: s.id, label: t.label || s.label || s.id, gap, t, year };
     }
     if (best) {
-      tier = best.id; tierWhy = `The monthly fees of ${money(seen.total)} match a ${best.label}.`;
+      tier = best.id; feeYear = best.year; tierWhy = `The monthly fees of ${money(seen.total)} match a ${best.label}.`;
       /* the fees with no Vitality Money line of their own come nearer the
          whole fee (Vitality Money inside) than the fee without it */
       const vm = Number((best.t.feeParts || {}).vitalityMoney) || 0;
@@ -273,7 +279,7 @@ function detectBanking(budget, opts) {
   if (vitalityMoney) parts.push(vitalityMoneyWhy[0].replace(/\.$/, '') + ', so you have Vitality Money.');
   else if (vmLine) parts.push(`The last Vitality Money premium was on ${dayLabel(vmLine)}, so it looks like you stopped it.`);
   else if (kind) parts.push('No Vitality Money premium was charged.');
-  return { kind, tier, vitalityMoney, vitalityMoneyWhy, feeSeen: seen ? seen.total : null, why: parts.join(' ') };
+  return { kind, tier, feeYear, vitalityMoney, vitalityMoneyWhy, feeSeen: seen ? seen.total : null, why: parts.join(' ') };
 }
 
 /* The three Vitality programmes you pay for, as booleans: a true or false

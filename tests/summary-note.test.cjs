@@ -99,7 +99,7 @@ assert.ok(md.includes('\n# Is Discovery worth it? — 4 November 2026\n'), 'H1 w
 assert.ok(/From your statements, \w{3} \d{4} to \w{3} \d{4} \(\d+ months\), made into a year\./.test(md), 'one line on the months covered');
 assert.ok(md.includes('Made by the Is Discovery Worth It plugin. Not affiliated with or endorsed by Discovery. A calculator, not financial advice.'), 'closing line: the full notice');
 assert.ok(md.trimEnd().endsWith('is for the provider or a licensed financial adviser to tell you.'), 'the note ends with the adviser line');
-assert.ok(/worked out from your statements and from published prices as at 3 Nov 2026\./.test(md), 'the basis, with the price date');
+assert.ok(/worked out from your statements and from published prices as at 29 Nov 2026\./.test(md), 'the basis, with the price date');
 
 /* each owned product, with its verdict word and its own figures */
 for (const p of view.pr.products) {
@@ -117,7 +117,7 @@ assert.ok(/(Staying looks cheaper|Moving looks cheaper|Both cost about the same|
 assert.ok(md.includes(`- **A Gold bank score**: ${money(1840)} a year more. The Discovery Bank app shows the Vitality Money points still needed.`), 'a lever: title + R X a year more');
 assert.ok(!md.includes('A lever too small to write'), 'a lever under half a rand is left out');
 assert.ok(/- I use it \(\d+\)/.test(md) && /- Sometimes \(\d+\): [^\n]*Flight discount/.test(md) && /- Not for me \(\d+\): [^\n]*Gym discount/.test(md), 'benefits by level, with the levels the person chose');
-assert.ok(md.includes('Prices of other companies checked on 3 Nov 2026.'), 'the as-at date');
+assert.ok(md.includes('Prices of other companies checked on 29 Nov 2026.'), 'the as-at date');
 
 /* plain words: no minus signs, no +R, no "net", nothing undefined */
 const body = md.slice(fm[0].length);
@@ -143,7 +143,7 @@ assert.ok(!/[−]/.test(homeMd), 'no minus sign');
 /* stale prices: the warning */
 const later = new Date(2027, 1, 10);
 const staleMd = summaryMarkdown({ ...view, now: later, market: marketAge(later), version: '0.1.3' });
-assert.ok(staleMd.includes('These prices may be out of date: we last checked them on 3 Nov 2026.'), 'stale warning');
+assert.ok(staleMd.includes('These prices may be out of date: we last checked them on 29 Nov 2026.'), 'stale warning');
 assert.ok(!staleMd.includes('## What would add more'), 'no levers section without levers');
 
 /* a thin import: "Not enough data" carries no figures */
