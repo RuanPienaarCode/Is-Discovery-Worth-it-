@@ -8,8 +8,10 @@
    3. no coloured glows in the palettes' own rules;
    4. applyPalette puts exactly one palette's classes on the page, none for
       the default, and an unknown id falls back to the default;
-   5. Meadow is the default (Ruan's pick, 4 Nov 2026); the Discovery colours
-      are the base with no class, still offered. */
+   5. Midnight is the default (29 Nov 2026, replacing Meadow); the Discovery
+      colours are the base with no class, still offered;
+   6. Midnight's own pairs: white on both stops of its main button, the
+      badge icon on every product fill. */
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -17,7 +19,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const { PALETTES, BASE_PALETTE, DEFAULT_PALETTE, paletteOf, applyPalette } = require('../src/palettes');
 const { DEFAULT_SETTINGS } = require('../src/constants');
-const css = fs.readFileSync(path.join(root, 'src/css/palettes.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = ['src/css/palettes.css', 'src/css/midnight.css'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── colour maths (WCAG 2.x) ── */
 const hex = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
@@ -42,12 +44,12 @@ const NEED = ['--dc-bg', '--dc-rail', '--dc-surface', '--dc-surface-2', '--dc-su
   ...['bank', 'health', 'gap', 'insure', 'life'].flatMap(k => [`--c-${k}`, `--c-${k}-ink`, `--c-${k}-rgb`])];
 const PRODUCTS = ['bank', 'health', 'gap', 'insure', 'life'];
 
-assert.strictEqual(DEFAULT_PALETTE, 'meadow', 'Meadow is the default');
+assert.strictEqual(DEFAULT_PALETTE, 'midnight', 'Midnight is the default');
 assert.strictEqual(DEFAULT_SETTINGS.palette, DEFAULT_PALETTE, 'a new install gets the default palette');
 assert.strictEqual(BASE_PALETTE, 'discovery');
 assert.strictEqual(PALETTES[0].id, BASE_PALETTE, 'the Discovery colours are still offered');
 assert.strictEqual(new Set(PALETTES.map(p => p.id)).size, PALETTES.length, 'palette ids are unique');
-assert.ok(PALETTES.length >= 6, 'the current colours and five new palettes');
+assert.ok(PALETTES.length >= 7, 'the current colours and six new palettes');
 
 let checked = 0;
 const fails = [];
@@ -87,6 +89,12 @@ for (const p of PALETTES.slice(1)) {
     } else {
       check('open tab', c('--dc-navy'), over(c('--dc-accent'), 0.1, c('--dc-rail')), 'open tab', 4.5);
     }
+    if (p.id === 'midnight') {
+      check('white', WHITE, c('--mn-grad-2'), 'button end', 4.5);
+      check('open tab', c('--dc-text'), c('--dc-surface-3'), 'open tab pill', 4.5);
+      for (const x of PRODUCTS) check(`${x} badge icon`, c('--mn-badge-ink'), c(`--c-${x}`), 'badge', 3);
+      check('badge icon', WHITE, c('--dc-navy'), 'plain badge', 3);
+    }
   }
 }
 assert.deepStrictEqual(fails, [], 'contrast below WCAG AA:\n' + fails.join('\n'));
@@ -105,9 +113,9 @@ assert.deepStrictEqual([...pg.s].sort(), ['dc-pal', 'dc-pal-graphite']);
 applyPalette(pg, 'discovery');
 assert.deepStrictEqual([...pg.s], []);
 applyPalette(pg, 'no-such-palette');
-assert.deepStrictEqual([...pg.s].sort(), ['dc-pal', 'dc-pal-meadow'], 'an unknown id falls back to Meadow');
+assert.deepStrictEqual([...pg.s].sort(), ['dc-pal', 'dc-pal-midnight'], 'an unknown id falls back to Midnight');
 applyPalette(pg, undefined);
-assert.deepStrictEqual([...pg.s].sort(), ['dc-pal', 'dc-pal-meadow'], 'no saved palette means Meadow');
+assert.deepStrictEqual([...pg.s].sort(), ['dc-pal', 'dc-pal-midnight'], 'no saved palette means Midnight');
 assert.strictEqual(paletteOf(undefined), DEFAULT_PALETTE);
 
 console.log(`palettes OK (${PALETTES.length - 1} palettes, ${checked} contrast pairs)`);
