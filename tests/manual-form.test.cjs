@@ -67,7 +67,10 @@ async function back(root) { byClass(root, 'is-quiet')[0].fire('click'); await se
   const settings = JSON.parse(JSON.stringify(DEFAULT_SETTINGS));
   settings.dataSource = 'manual';
   let saves = 0, done = 0, left = 0;
-  const root = renderManualForm(new Node('div'), { settings, save: async () => { saves++; }, onDone: () => { done++; }, onLeave: () => { left++; } });
+  /* a fixed clock: the fee shown is the one in force that day (the bank's
+     fees change on 1 Jan 2027), so the screen never depends on today */
+  let clock = new Date(2026, 10, 29);
+  const root = renderManualForm(new Node('div'), { settings, save: async () => { saves++; }, onDone: () => { done++; }, onLeave: () => { left++; }, now: () => clock });
   assert.strictEqual(step(root), 'products', 'starts with the products');
   assert.strictEqual(byClass(root, 'dc-onb-h').length, 1, 'one question on the screen');
   await next(root);
@@ -93,6 +96,12 @@ async function back(root) { byClass(root, 'is-quiet')[0].fire('click'); await se
   /* fees: the published fee is the default and says how much */
   assert.strictEqual(step(root), 'fees');
   assert.ok(/R\s250 a month for the Gold Suite/.test(root.textContent), 'the published Gold Suite fee is shown');
+  /* from 1 Jan 2027 the same screen shows the 2027 fee */
+  clock = new Date(2027, 0, 5);
+  await back(root); await next(root);
+  assert.strictEqual(step(root), 'fees');
+  assert.ok(/R\s269 a month for the Gold Suite/.test(root.textContent), 'January 2027: the 2027 Gold Suite fee is shown');
+  clock = new Date(2026, 10, 29);
   assert.ok(!field(root, 'fees'), 'no amount field until "I will type what I pay"');
   radio(root, 'typed');
   type(root, 'fees', 'lots');

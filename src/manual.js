@@ -157,10 +157,12 @@ function manualQuestions(settings) {
 
 /* The bank's published monthly fee for this person's package, in parts:
    { account, credit, vitalityMoney, annual, total, label } — Vitality
-   Money's part only when they have not said they go without it. */
-function publishedFees(settings) {
+   Money's part only when they have not said they go without it. `when` is
+   the month or day the fee is for (a Date, 'YYYY-MM' or 'YYYY-MM-DD'): from
+   1 Jan 2027 the 2027 fees (rates.js bankFeesAt); none = 2026's. */
+function publishedFees(settings, when) {
   const s = settings || {};
-  const prod = bankProductOf({ suite: s.suite, bankKind: kindOf(s), bankFees: s.bankFees });
+  const prod = bankProductOf({ suite: s.suite, bankKind: kindOf(s), bankFees: s.bankFees }, { when });
   const vm = (s.vitality || {}).money === false ? 0 : num(prod.vitalityMoneyFee);
   const account = num(prod.accountFee), credit = num(prod.creditFee);
   return { account, credit, vitalityMoney: vm, annual: num(prod.annualFee), total: account + credit + vm, label: prod.label };
@@ -211,10 +213,12 @@ function manualFiles(settings, now) {
   const files = {};
   const used = new Set();
   const START = new Date(now.getFullYear(), now.getMonth() - 12, 1);
-  const fees = m.feesHow === 'typed' ? null : publishedFees(s);
   for (let i = 0; i < 12; i++) {
     const d = new Date(START.getFullYear(), START.getMonth() + i, 1);
     const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    /* the published fee of the month it is for: the bank's fees change on
+       1 Jan 2027 */
+    const fees = m.feesHow === 'typed' ? null : publishedFees(s, ym);
     const day = n => `${ym}-${String(n).padStart(2, '0')}`;
     const month = {};
     const add = (acct, row) => { (month[acct] || (month[acct] = [])).push(row); };

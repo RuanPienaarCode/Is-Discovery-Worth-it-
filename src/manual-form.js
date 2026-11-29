@@ -12,8 +12,10 @@
    bank package into settings) and awaits save(), so closing half way keeps
    what was answered. Done sets settings.manual.done.
 
-   renderManualForm(parent, { settings, save, onDone, onLeave }) → root.
-   onLeave: "Not now" — the caller goes back to the empty screen. */
+   renderManualForm(parent, { settings, save, onDone, onLeave, now }) → root.
+   onLeave: "Not now" — the caller goes back to the empty screen. now: a
+   function giving today's Date (default: the device clock); the published fee
+   shown is the one in force that day (the bank's fees change on 1 Jan 2027). */
 
 const { el, icon, button, checkRow } = require('./dom');
 const { money, parseTyped, showTyped } = require('./format');
@@ -37,6 +39,7 @@ const joinWords = list => (list.length <= 1 ? list.join('') : list.slice(0, -1).
 
 function renderManualForm(parent, ctx) {
   const { settings, save, onDone, onLeave } = ctx;
+  const today = () => (typeof ctx.now === 'function' ? ctx.now() : new Date());
   const headId = `dc-man-h-${++uid}`;
   const prev = Object.assign({}, MANUAL_DEFAULTS, settings.manual || {});
   const st = {
@@ -210,7 +213,7 @@ function renderManualForm(parent, ctx) {
       });
     },
     fees(h, lead, body, q) {
-      const pub = publishedFees(draft());
+      const pub = publishedFees(draft(), today());
       h.textContent = q.title;
       lead.textContent = q.lead;
       const box = el(body, 'div', 'dc-man-fees');
@@ -240,7 +243,7 @@ function renderManualForm(parent, ctx) {
       const list = el(body, 'ul', 'dc-onb-points');
       el(list, 'li', null, `You have ${joinWords(IDS.filter(p => st.picked[p]).map(p => PRODUCT_NAMES[p]))}.`);
       if (st.picked.bank && st.bankKind !== 'savings') {
-        const pub = publishedFees(draft());
+        const pub = publishedFees(draft(), today());
         el(list, 'li', null, st.feesHow === 'typed' ? 'Bank fees are what you typed.' : `Bank fees are the published ${money(pub.total)} a month for the ${pub.label}.`);
       }
       el(list, 'li', null, `You typed ${typed} of ${asked} amounts. The figures use only those, as a normal month.`);

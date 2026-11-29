@@ -74,8 +74,10 @@ const FLIGHT_FLOOR = 10;
 function flightShare(s, st) {
   const noHealth = !!(st && st.setup && st.setup.vitality && st.setup.vitality.health === false);
   const status = s.status || {};
+  /* the bank's spend bands change on 1 Jan 2027: read at the window's last month, as the model does */
+  const when = st && st.window ? st.window.to : undefined;
   const healthPct = rate(s, 'travelHealthPct', status);
-  const bank = rate(s, 'travelMoneyPct', status, { spend: (st && st.avgMonthlySpend) || 0 });
+  const bank = rate(s, 'travelMoneyPct', status, { spend: (st && st.avgMonthlySpend) || 0, when });
   const money = noHealth ? Math.max(FLIGHT_FLOOR, bank) : bank;
   return { d: Math.min(75, (noHealth ? 0 : healthPct) + money) / 100, hp: healthPct / 100 };
 }
@@ -308,7 +310,8 @@ function computeLevers(args) {
     if (s.bankKind === 'card') {
       const s1 = clone(s);
       s1.bankKind = 'suite';
-      const from = bankProductOf(s), to = bankProductOf(s1);
+      /* the published fees of the window's last month (they change on 1 Jan 2027) */
+      const from = bankProductOf(s, { when: m.to }), to = bankProductOf(s1, { when: m.to });
       if (to && from && to.kind === 'suite') {
         const fees = (to.total - from.total) * 12;
         const rewards = worthOf(build(sameThingsBought(m, s, s1, base), s1, ms, opts)) - baseWorth;

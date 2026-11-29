@@ -1,5 +1,6 @@
 'use strict';
 const { STATUSES } = require('./constants');
+const { PERIODS } = require('./market');
 /* Every rate the estimates use, with where it came from. A rate the user
    edited on the page (settings.rates[key]) always wins over these.
 
@@ -13,17 +14,33 @@ const { STATUSES } = require('./constants');
    A Suite can replace a figure in RATES (SUITES[].rates), for the rates that
    differ between Gold, Platinum, Black and Purple.
 
+   Discovery Bank's fees and Vitality Money spend bands change on 1 Jan 2027.
+   Both years are in this file and the date picks, as medical-aid prices do
+   (compare.js priceAt): a `y2027` block holds what changes (the fees of a
+   product or Suite, a rate's value, a band table's `bands2027`), and the
+   callers pass a date (`when`: a Date, 'YYYY-MM' or 'YYYY-MM-DD') to
+   bankFeesAt, suiteAt, bandTable, bankProductOf and rate (ctx.when). No date
+   means the 2026 figures. The dates the changes start on are
+   PERIODS.bankFees2027 and PERIODS.rewards2027 (market.js).
+
    Sources (fetched 3 Nov 2026 unless the source says otherwise):
      GUIDE   Discovery Bank rewards guide of each collection, effective
-             1 Nov 2026 — discovery.co.za/assets/discoverycoza/bank/
+             1 Nov 2026; the guides reissued 25–26 Nov 2026 carry a 2027
+             appendix with the spend bands from 1 Jan 2027 (percentages
+             unchanged) — discovery.co.za/assets/discoverycoza/bank/
              marketing-material/vitality-money/understanding-your-dynamic-
              discounts-rewards-percentages-discovery-<gold|platinum|black>-
              card-account-and-discovery-<…>-full-banking-suite.pdf, and
              …-discovery-purple-full-banking-suite.pdf
-     FEES    Suite fees guides, effective 1 Sep 2026 — discovery.co.za/wcm/
-             discoverycoza/assets/bank/fees-guides/discovery-bank-<gold|
-             platinum|black>-suite-fees.pdf and discovery-bank-purple-fees.pdf
-     CCFEES  Credit Card Account fees guides, effective 1 Sep 2026 —
+     FEES    Suite fees guides, effective 1 Sep 2026, and from 1 Jan 2027 the
+             guides "Effective from 1 January 2027" (reference codes dated
+             28 Oct 2026) — discovery.co.za/wcm/discoverycoza/assets/bank/
+             fees-guides/discovery-bank-<gold|platinum|black>-suite-fees.pdf
+             and discovery-bank-purple-fees.pdf; the Transaction Account
+             guides are …-<tier>-transaction-bundled-fees.pdf and
+             …-<tier>-transaction-payt-fees.pdf
+     CCFEES  Credit Card Account fees guides, effective 1 Sep 2026, and from
+             1 Jan 2027 the guides effective 1 Jan 2027 —
              …/fees-guides/discovery-bank-<gold|platinum|black>-credit-card-fees.pdf
      HF      HealthyFood with Vitality Health and Vitality Money, Aug 2026
      HC      HealthyCare benefit guide, Aug 2026
@@ -65,14 +82,14 @@ const { STATUSES } = require('./constants');
 
 /* The shorthand used in `source` below, spelled out on the page. */
 const SOURCE_NAMES = {
-  GUIDE: 'Discovery Bank rewards guide for your Suite (effective 1 Nov 2026)',
-  BLACK: 'Discovery Bank rewards guide, Black Collection (effective 1 Nov 2026)',
-  FEES: 'Discovery Bank Suite fees guides (from 1 Sep 2026)',
+  GUIDE: 'Discovery Bank rewards guide for your Suite (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)',
+  BLACK: 'Discovery Bank rewards guide, Black Collection (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)',
+  FEES: 'Discovery Bank Suite fees guides (from 1 Sep 2026; from 1 Jan 2027 the fees guides effective 1 Jan 2027)',
   HF: 'HealthyFood with Vitality Health and Vitality Money (Aug 2026)',
   HC: 'HealthyCare benefit guide (Aug 2026)',
   DRIVE: 'How the Vitality Drive programme works (2026)',
   MILES: 'Discovery Bank rewards: info and tips',
-  CCFEES: 'Discovery Bank Credit Card Account fees guides (from 1 Sep 2026)',
+  CCFEES: 'Discovery Bank Credit Card Account fees guides (from 1 Sep 2026; from 1 Jan 2027 the fees guides effective 1 Jan 2027)',
   DYN: 'Dynamic Interest Rates, rates as at 25 Sep 2026',
   HFG: 'HealthyFood benefit guide, Vitality Health and Vitality Money (read 3 Nov 2026)',
   HCG: 'HealthyCare benefit guide, Vitality Health (read 3 Nov 2026; it covers changes from 1 Dec 2026)',
@@ -90,13 +107,30 @@ function sourceText(src) {
   return `${said}Source: ${SOURCE_NAMES[m[1]]}.`;
 }
 
+/* Whether `when` (a Date, 'YYYY-MM' or 'YYYY-MM-DD') is in or after the
+   period PERIODS[key] starts: the month decides. No date, or one that cannot
+   be read, is before it (the figures in force until the change, as
+   compare.js priceAt reads a missing date). */
+function inPeriod(key, when) {
+  const p = PERIODS[key];
+  let ym = null;
+  if (when instanceof Date) ym = Number.isNaN(when.getTime()) ? null : `${when.getFullYear()}-${String(when.getMonth() + 1).padStart(2, '0')}`;
+  else if (typeof when === 'string' && /^\d{4}-\d{2}/.test(when)) ym = when.slice(0, 7);
+  return !!(p && ym && ym >= p.from.slice(0, 7));
+}
+
 /* Monthly card spend bands (lower bounds) of the Black Collection's
-   HealthyFood, HealthyCare and fuel tables. */
+   HealthyFood, HealthyCare and fuel tables. The _2027 sets are the 2027
+   appendix of each rewards guide (from 1 Jan 2027): the same percentages,
+   the bands moved up. */
 const BANDS = [3150, 5750, 8900, 12050, 15250, 18450, 23600, 29000];
+const BANDS_2027 = [3250, 5900, 9150, 12400, 15700, 19000, 24300, 29800];
 /* Black local flights use a 12-month average and run higher. */
 const FLIGHT_BANDS = [3150, 5750, 8900, 12050, 15250, 18450, 23600, 29000, 35000, 41000, 47000];
-/* Gold tables, and the Platinum fuel table, stop at R15 250. */
+const FLIGHT_BANDS_2027 = [3250, 5900, 9150, 12400, 15700, 19000, 24300, 29800, 36000, 42250, 48500];
+/* Gold tables, and the Platinum fuel table, stop at R15 250 (R15 700 in 2027). */
 const SHORT_BANDS = [3150, 5750, 8900, 12050, 15250];
+const SHORT_BANDS_2027 = [3250, 5900, 9150, 12400, 15700];
 
 /* Percentage for `spend` in a band table; 0 below the first band. */
 function bandPct(bands, table, spend) {
@@ -107,34 +141,36 @@ function bandPct(bands, table, spend) {
 
 /* The Vitality Money band tables, per Suite: { bands, Blue … Diamond },
    one percentage per band. Read from each collection's rewards guide,
-   effective 1 Nov 2026. A table that is null means the account earns
+   effective 1 Nov 2026; every table's bands2027 are the spend bands from
+   1 Jan 2027, and pct2027 the statuses whose percentages change with them
+   (the 2027 appendix; every other status keeps its row). A table that is null means the account earns
    nothing there. healthyFood, healthyCare and fuel are the same for the
    Suite and its Credit Card Account (except Gold, whose Credit Card Account
    gets no HealthyCare from the bank); flightsLocal is the Suite column,
    ccFlightsLocal the Credit Card Account column. */
-const t = (bands, Blue, Bronze, Silver, Gold, Diamond, source) => ({ bands, Blue, Bronze, Silver, Gold, Diamond, source });
-const BLACK_GUIDE = 'Discovery Bank rewards guide, Black Collection, effective 1 Nov 2026';
-const GOLD_GUIDE = 'Discovery Bank rewards guide, Gold Collection, effective 1 Nov 2026';
-const PLATINUM_GUIDE = 'Discovery Bank rewards guide, Platinum Collection, effective 1 Nov 2026';
-const PURPLE_GUIDE = 'Discovery Bank rewards guide, Purple Suite, effective 1 Nov 2026';
+const t = (bands, Blue, Bronze, Silver, Gold, Diamond, source, bands2027, pct2027) => ({ bands, bands2027, pct2027, Blue, Bronze, Silver, Gold, Diamond, source });
+const BLACK_GUIDE = 'Discovery Bank rewards guide, Black Collection, effective 1 Nov 2026 (spend bands from 1 Jan 2027: its 2027 appendix)';
+const GOLD_GUIDE = 'Discovery Bank rewards guide, Gold Collection, effective 1 Nov 2026 (spend bands from 1 Jan 2027: its 2027 appendix)';
+const PLATINUM_GUIDE = 'Discovery Bank rewards guide, Platinum Collection, effective 1 Nov 2026 (spend bands from 1 Jan 2027: its 2027 appendix)';
+const PURPLE_GUIDE = 'Discovery Bank rewards guide, Purple Suite, effective 1 Nov 2026 (spend bands from 1 Jan 2027: its 2027 appendix)';
 const BLACK_HEALTHY = t(BANDS,
   [5, 5, 5, 5, 6, 7, 8, 8],
   [5, 5, 5, 6, 7.5, 8.5, 10, 12.5],
   [5, 5, 6, 7.5, 9, 10.5, 12, 15],
   [5.5, 6, 7.5, 9, 11, 13, 15, 18.5],
-  [7.5, 8.5, 10, 12.5, 15, 17.5, 20, 25], BLACK_GUIDE);
+  [7.5, 8.5, 10, 12.5, 15, 17.5, 20, 25], BLACK_GUIDE, BANDS_2027);
 const PLATINUM_HEALTHY = t(BANDS,
   [5, 5, 5, 5, 6, 7, 7, 7],
   [5, 5, 5, 6, 7.5, 8.5, 10, 10],
   [5, 5, 6, 7.5, 9, 10.5, 12, 15],
   [5.5, 6, 7.5, 9, 11, 13, 15, 18.5],
-  [7.5, 8.5, 10, 12.5, 15, 17.5, 20, 25], PLATINUM_GUIDE);
+  [7.5, 8.5, 10, 12.5, 15, 17.5, 20, 25], PLATINUM_GUIDE, BANDS_2027);
 const GOLD_HEALTHY = t(SHORT_BANDS,
   [5, 5, 5, 5, 5],
   [5, 5, 5, 6, 6],
   [5, 5, 6, 7.5, 9],
   [5.5, 6, 7.5, 9, 11],
-  [7.5, 8.5, 10, 12.5, 15], GOLD_GUIDE);
+  [7.5, 8.5, 10, 12.5, 15], GOLD_GUIDE, SHORT_BANDS_2027);
 const SUITE_TABLES = {
   Black: {
     healthyFood: BLACK_HEALTHY,
@@ -144,19 +180,19 @@ const SUITE_TABLES = {
       [3, 3, 3.5, 4, 5, 5.5, 6.5, 7.5],
       [3, 3.5, 4, 4.5, 6, 6.5, 7.5, 9],
       [3.5, 4.5, 5, 6, 7.5, 8, 9, 11],
-      [5, 6, 7, 8, 10, 11, 12.5, 15], BLACK_GUIDE),
+      [5, 6, 7, 8, 10, 11, 12.5, 15], BLACK_GUIDE, BANDS_2027),
     flightsLocal: t(FLIGHT_BANDS,
       [5, 6, 7, 7, 7, 7, 7, 8, 8, 8, 8],
       [6, 7.5, 8.5, 10, 10, 12.5, 13, 15, 15, 15, 15],
       [7.5, 9, 11, 13, 15, 17.5, 18, 21, 24, 27.5, 27.5],
       [9, 11, 13, 15, 17.5, 20, 22.5, 26, 30, 35, 35],
-      [11, 14, 17, 20, 25, 27.5, 30, 35, 40, 45, 50], BLACK_GUIDE),
+      [11, 14, 17, 20, 25, 27.5, 30, 35, 40, 45, 50], BLACK_GUIDE, FLIGHT_BANDS_2027),
     ccFlightsLocal: t(FLIGHT_BANDS,
       [5, 5, 5, 5, 6, 7, 7, 7, 8, 8, 8],
       [5, 5, 5, 6, 7.5, 8.5, 10, 10, 11.5, 13, 15],
       [5, 5, 6, 7.5, 9, 10.5, 12, 15, 16.5, 18, 20],
       [6, 6.5, 7.5, 9, 11, 13, 15, 18.5, 20, 22.5, 25],
-      [8, 9, 10, 12.5, 15, 17.5, 20, 25, 27.5, 30, 35], BLACK_GUIDE),
+      [8, 9, 10, 12.5, 15, 17.5, 20, 25, 27.5, 30, 35], BLACK_GUIDE, FLIGHT_BANDS_2027),
   },
   Platinum: {
     healthyFood: PLATINUM_HEALTHY,
@@ -166,19 +202,21 @@ const SUITE_TABLES = {
       [3, 3, 3.5, 4, 5],
       [3, 3.5, 4, 4.5, 6],
       [3.5, 4.5, 5, 6, 7.5],
-      [5, 6, 7, 8, 10], PLATINUM_GUIDE),
+      [5, 6, 7, 8, 10], PLATINUM_GUIDE, SHORT_BANDS_2027,
+      /* the 2027 appendix: from R15 700 Blue earns 3% (4% from R15 250 in 2026) and Bronze 4% (5%) */
+      { Blue: [3, 3, 3, 3, 3], Bronze: [3, 3, 3.5, 4, 4] }),
     flightsLocal: t(BANDS,
       [5, 6, 7, 7, 7, 7, 7, 8],
       [6, 7.5, 8.5, 10, 10, 12.5, 13, 15],
       [7.5, 9, 11, 13, 15, 17.5, 18, 21],
       [9, 11, 13, 15, 17.5, 20, 22.5, 26],
-      [11, 14, 17, 20, 25, 27.5, 30, 35], PLATINUM_GUIDE),
+      [11, 14, 17, 20, 25, 27.5, 30, 35], PLATINUM_GUIDE, BANDS_2027),
     ccFlightsLocal: t(BANDS,
       [5, 5, 5, 5, 6, 7, 7, 7],
       [5, 5, 5, 6, 7.5, 8.5, 10, 10],
       [5, 5, 6, 7.5, 9, 10.5, 12, 15],
       [6, 6.5, 7.5, 9, 11, 13, 15, 18.5],
-      [8, 9, 10, 12.5, 15, 17.5, 20, 25], PLATINUM_GUIDE),
+      [8, 9, 10, 12.5, 15, 17.5, 20, 25], PLATINUM_GUIDE, BANDS_2027),
   },
   Gold: {
     healthyFood: GOLD_HEALTHY,
@@ -188,19 +226,19 @@ const SUITE_TABLES = {
       [3, 3, 3.5, 4, 4],
       [3, 3.5, 4, 4.5, 6],
       [3.5, 4.5, 5, 6, 7.5],
-      [5, 6, 7, 8, 10], GOLD_GUIDE),
+      [5, 6, 7, 8, 10], GOLD_GUIDE, SHORT_BANDS_2027),
     flightsLocal: t(SHORT_BANDS,
       [5, 6, 7, 7, 7],
       [6, 7.5, 8.5, 10, 10],
       [7.5, 9, 11, 13, 15],
       [9, 11, 13, 15, 18.5],
-      [11, 14, 17, 20, 25], GOLD_GUIDE),
+      [11, 14, 17, 20, 25], GOLD_GUIDE, SHORT_BANDS_2027),
     ccFlightsLocal: t(SHORT_BANDS,
       [5, 5, 5, 5, 6],
       [5, 5, 5, 6, 7.5],
       [5, 5, 6, 7.5, 9],
       [6, 6.5, 7.5, 9, 11],
-      [8, 9, 10, 12.5, 15], GOLD_GUIDE),
+      [8, 9, 10, 12.5, 15], GOLD_GUIDE, SHORT_BANDS_2027),
   },
   /* Purple has its own, wider steps, and no Credit Card Account of its own. */
   Purple: {
@@ -209,25 +247,25 @@ const SUITE_TABLES = {
       [8.5, 10, 13.5, 17.5, 21, 25],
       [10.5, 12, 16.5, 21, 25.5, 30],
       [13, 15, 20.5, 26, 31.5, 37.5],
-      [17.5, 20, 27.5, 35, 42.5, 50], PURPLE_GUIDE),
+      [17.5, 20, 27.5, 35, 42.5, 50], PURPLE_GUIDE, [3250, 24300, 29800, 36000, 42250, 48500]),
     healthyCare: t([3150, 23600, 29000],
       [7, 8, 10],
       [8.5, 10, 12.5],
       [10.5, 12, 15],
       [13, 15, 18.5],
-      [17.5, 20, 25], PURPLE_GUIDE),
+      [17.5, 20, 25], PURPLE_GUIDE, [3250, 24300, 29800]),
     fuel: t([3150, 23600, 29000],
       [4, 5, 6],
       [5.5, 6.5, 7.5],
       [6.5, 7.5, 9],
       [8, 9, 11],
-      [11, 12.5, 15], PURPLE_GUIDE),
+      [11, 12.5, 15], PURPLE_GUIDE, [3250, 24300, 29800]),
     flightsLocal: t([3150, 23600, 29000, 35000, 41000, 47000],
       [7, 7, 8, 8, 8, 8],
       [12.5, 13, 15, 15, 15, 15],
       [17.5, 18, 21, 24, 27.5, 27.5],
       [20, 22.5, 26, 30, 35, 35],
-      [27.5, 30, 35, 40, 45, 50], PURPLE_GUIDE),
+      [27.5, 30, 35, 40, 45, 50], PURPLE_GUIDE, [3250, 24300, 29800, 36000, 42250, 48500]),
     ccFlightsLocal: null,
   },
 };
@@ -246,7 +284,10 @@ const DIAMOND = {
    Bank tab weighs); null when the collection has none. baseMiles = virtual
    card spend for one Mile below the threshold, by status. rates = the RATES
    figures this Suite changes. unconfirmed = rate keys still carrying the
-   Black Suite figure because this Suite's own was not found. */
+   Black Suite figure because this Suite's own was not found. y2027 = the
+   fees from 1 Jan 2027 (fee, feeParts, annualFee, creditCard), set below from
+   BANK_FEES_2027 and read by suiteAt(). The figures written on each entry are
+   2026's. */
 const MILES_HIGH = { Blue: 65, Bronze: 50, Silver: 40, Gold: 30, Diamond: 15 };
 const MILES_LOW = { Blue: 100, Bronze: 65, Silver: 50, Gold: 40, Diamond: 20 };
 /* The dynamic interest table (DYN) has one row for every Suite and one for
@@ -257,31 +298,32 @@ const SUITES = [
   { id: 'Gold', label: 'Gold Suite', fee: 250, feeParts: { account: 115, vitalityMoney: 66, credit: 69 },
     baseMiles: MILES_LOW, milesThreshold: 10000,
     creditCard: { label: 'Gold Credit Card Account', fee: 125, feeParts: { account: 32.5, vitalityMoney: 37.5, credit: 55 }, baseMiles: MILES_LOW, note: 'The Gold Credit Card Account gets no HealthyCare from the bank; the Gold Suite does.' },
-    rates: { milesRandPerMile: { byStatus: MILES_LOW }, ccMilesRandPerMile: { byStatus: MILES_LOW }, milesThreshold: { value: 10000 }, ccFee: { value: 125 } },
+    rates: { milesRandPerMile: { byStatus: MILES_LOW }, ccMilesRandPerMile: { byStatus: MILES_LOW }, milesThreshold: { value: 10000 }, ccFee: { value: 125, y2027: { value: 139 } } },
     unconfirmed: [],
-    source: 'Gold Suite fees guide and Gold Credit Card Account fees guide (from 1 Sep 2026); Discovery Bank rewards guide, Gold Collection (effective 1 Nov 2026)' },
+    source: 'Gold Suite fees guide and Gold Credit Card Account fees guide (from 1 Sep 2026; from 1 Jan 2027 the fees guides effective 1 Jan 2027); Discovery Bank rewards guide, Gold Collection (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)' },
   { id: 'Platinum', label: 'Platinum Suite', fee: 340, feeParts: { account: 190, vitalityMoney: 81, credit: 69 },
     baseMiles: MILES_HIGH, milesThreshold: 15000,
     creditCard: { label: 'Platinum Credit Card Account', fee: 180, feeParts: { account: 70, vitalityMoney: 55, credit: 55 }, baseMiles: MILES_LOW },
-    rates: { milesRandPerMile: { byStatus: MILES_HIGH }, ccMilesRandPerMile: { byStatus: MILES_LOW }, milesThreshold: { value: 15000 }, ccFee: { value: 180 } },
+    rates: { milesRandPerMile: { byStatus: MILES_HIGH }, ccMilesRandPerMile: { byStatus: MILES_LOW }, milesThreshold: { value: 15000 }, ccFee: { value: 180, y2027: { value: 194 } } },
     unconfirmed: [],
-    source: 'Platinum Suite fees guide and Platinum Credit Card Account fees guide (from 1 Sep 2026); Discovery Bank rewards guide, Platinum Collection (effective 1 Nov 2026)' },
+    source: 'Platinum Suite fees guide and Platinum Credit Card Account fees guide (from 1 Sep 2026; from 1 Jan 2027 the fees guides effective 1 Jan 2027); Discovery Bank rewards guide, Platinum Collection (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)' },
   { id: 'Black', label: 'Black Suite', fee: 605, feeParts: { account: 435, vitalityMoney: 101, credit: 69 },
     baseMiles: MILES_HIGH, milesThreshold: 25000,
     creditCard: { label: 'Black Credit Card Account', fee: 275, feeParts: { account: 140, vitalityMoney: 80, credit: 55 }, baseMiles: MILES_LOW },
     rates: {},
     unconfirmed: [],
-    source: 'Black Suite fees guide and Black Credit Card Account fees guide (from 1 Sep 2026); Discovery Bank rewards guide, Black Collection (effective 1 Nov 2026)' },
-  /* annualFee: Purple's R4 250 annual card fee, charged once a year on top
-     of the monthly fee and refunded only with an average daily positive
-     balance of R1 million or more (Purple fees guide, 1 Sep 2026). fee stays
-     the monthly total: the statements say what was charged. */
+    source: 'Black Suite fees guide and Black Credit Card Account fees guide (from 1 Sep 2026; from 1 Jan 2027 the fees guides effective 1 Jan 2027); Discovery Bank rewards guide, Black Collection (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)' },
+  /* annualFee: Purple's R4 250 annual card fee (R4 500 from 1 Jan 2027),
+     charged once a year on top of the monthly fee and refunded only with an
+     average daily positive balance of R1 million or more (Purple fees guide,
+     1 Sep 2026). fee stays the monthly total: the statements say what was
+     charged. */
   { id: 'Purple', label: 'Purple Suite', fee: 730, feeParts: { account: 540, vitalityMoney: 121, credit: 69 }, annualFee: 4250, annualFeeWaiver: 'an average daily positive balance of at least R1 million',
     baseMiles: MILES_HIGH, milesThreshold: 30000,
     creditCard: null,
     rates: { milesRandPerMile: { byStatus: MILES_HIGH }, milesThreshold: { value: 30000 }, ccFee: { value: null }, ccMilesRandPerMile: { value: null } },
     unconfirmed: ['savingsBoostPct'], unconfirmedWhy: SAVINGS_UNCONFIRMED,
-    source: 'Discovery Bank Purple fees guide (from 1 Sep 2026); Discovery Bank rewards guide, Purple Suite (effective 1 Nov 2026)' },
+    source: 'Discovery Bank Purple fees guide (from 1 Sep 2026; from 1 Jan 2027 the fees guide effective 1 Jan 2027); Discovery Bank rewards guide, Purple Suite (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)' },
 ];
 const DEFAULT_SUITE = 'Black';
 
@@ -304,7 +346,9 @@ function suiteOf(settingsOrId) {
    the threshold, by status; null = no base Miles. bands: the reward tables
    this product uses instead of the Suite's (null = it earns nothing there).
    Fees guides effective 1 Sep 2026; Miles and tables from the rewards guide
-   of each collection, effective 1 Nov 2026. Purple comes only as a Suite. */
+   of each collection, effective 1 Nov 2026. Purple comes only as a Suite.
+   The figures on each row are 2026's; y2027 holds the fees from 1 Jan 2027
+   (BANK_FEES_2027, below), laid over the row by bankFeesAt(). */
 const PAYT_NONE = { milesRandPerMile: { value: null }, milesAboveThreshold: { value: null }, milesPhysical: { value: 0 }, milesThreshold: { value: null } };
 const NO_LIFESTYLE = { healthyFood: null, healthyCare: null, fuel: null };
 const product = (suite, kind, fees, label, accountFee, vitalityMoneyFee, creditFee, baseMiles, milesThreshold, bands, source, extra) => Object.assign({
@@ -313,7 +357,7 @@ const product = (suite, kind, fees, label, accountFee, vitalityMoneyFee, creditF
   payt: fees === 'payt', baseMiles, milesThreshold, bands: bands || {}, source,
   rates: baseMiles ? { milesRandPerMile: { byStatus: baseMiles }, milesThreshold: { value: milesThreshold } } : PAYT_NONE,
 }, extra || {});
-const FG = (name, tier) => `Discovery Bank ${name} fees guide (from 1 Sep 2026); rewards guide, ${tier} Collection (effective 1 Nov 2026)`;
+const FG = (name, tier) => `Discovery Bank ${name} fees guide (from 1 Sep 2026; from 1 Jan 2027 the fees guide effective 1 Jan 2027); rewards guide, ${tier} Collection (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)`;
 const BANK_PRODUCTS = [
   product('Gold', 'suite', 'bundled', 'Gold Suite', 115, 66, 69, MILES_LOW, 10000, null, FG('Gold Suite', 'Gold')),
   product('Gold', 'card', 'payt', 'Gold Credit Card Account', 32.5, 37.5, 55, MILES_LOW, 10000, { flightsLocal: 'ccFlightsLocal', healthyCare: null }, FG('Gold Credit Card Account', 'Gold')),
@@ -327,7 +371,7 @@ const BANK_PRODUCTS = [
   product('Black', 'card', 'payt', 'Black Credit Card Account', 140, 80, 55, MILES_LOW, 25000, { flightsLocal: 'ccFlightsLocal' }, FG('Black Credit Card Account', 'Black')),
   product('Black', 'transaction', 'bundled', 'Black Transaction Account (bundled fees)', 300, 75, 0, MILES_LOW, 25000, NO_LIFESTYLE, FG('Black Transaction Account bundled', 'Black')),
   product('Black', 'transaction', 'payt', 'Black Transaction Account (pay-as-you-transact)', 80, 55, 0, null, null, Object.assign({ flightsLocal: null }, NO_LIFESTYLE), FG('Black Transaction Account pay-as-you-transact', 'Black')),
-  product('Purple', 'suite', 'bundled', 'Purple Suite', 540, 121, 69, MILES_HIGH, 30000, null, 'Discovery Bank Purple fees guide (from 1 Sep 2026); rewards guide, Purple Suite (effective 1 Nov 2026)',
+  product('Purple', 'suite', 'bundled', 'Purple Suite', 540, 121, 69, MILES_HIGH, 30000, null, 'Discovery Bank Purple fees guide (from 1 Sep 2026; from 1 Jan 2027 the fees guide effective 1 Jan 2027); rewards guide, Purple Suite (effective 1 Nov 2026; spend bands from 1 Jan 2027 in its 2027 appendix)',
     { annualFee: 4250, annualFeeWaiver: 'an average daily positive balance of at least R1 million' }),
   /* Savings only: the free Ðiscovery Account. It comes with Vitality Money
      and a virtual debit card (its fees guide), but earns no base Miles and
@@ -344,20 +388,86 @@ for (const p of BANK_PRODUCTS) {
   if (p.kind === 'transaction' && p.fees === 'payt' && PAYT_BOOST[p.suite]) p.rates = Object.assign({}, p.rates, { savingsBoostPct: { byStatus: PAYT_BOOST[p.suite] } });
   if (p.kind === 'savings') p.rates = Object.assign({}, p.rates, { savingsBoostPct: { value: 0 } });
 }
+
+/* Discovery Bank's fees from 1 Jan 2027, by product id: [account fee,
+   Vitality Money premium, credit facility fee, annual card fee when there is
+   one]. The fees guides "Effective from 1 January 2027" (reference codes
+   dated 28 Oct 2026; the Platinum bundled Transaction Account one 2 Nov
+   2026): …/fees-guides/discovery-bank-<tier>-<suite|credit-card|
+   transaction-bundled|transaction-payt>-fees.pdf, and discovery-bank-purple-
+   fees.pdf. A Transaction Account's total leaves the credit facility fee
+   out, as the 2026 rows do. The Ðiscovery Account stays free. Per-payment
+   fees (debit orders R3,75, digital payments R2,75) did not change. This one
+   table feeds both the BANK_PRODUCTS rows and the SUITES entries. */
+const BANK_FEES_2027 = {
+  'Gold.suite': [125, 75, 69], 'Platinum.suite': [200, 95, 69], 'Black.suite': [460, 125, 69], 'Purple.suite': [570, 150, 69, 4500],
+  'Gold.card': [32.5, 37.5, 69], 'Platinum.card': [70, 55, 69], 'Black.card': [140, 85, 69],
+  'Gold.transaction': [130, 50, 0], 'Platinum.transaction': [220, 70, 0], 'Black.transaction': [315, 90, 0],
+  'Gold.transactionPayt': [15, 20, 0], 'Platinum.transactionPayt': [40, 45, 0], 'Black.transactionPayt': [85, 60, 0],
+};
+const feeParts2027 = f => ({ account: f[0], vitalityMoney: f[1], credit: f[2] });
+const feeTotal2027 = f => f[0] + f[1] + f[2];
+for (const p of BANK_PRODUCTS) {
+  const f = BANK_FEES_2027[p.id];
+  if (!f) continue;
+  p.y2027 = { accountFee: f[0], vitalityMoneyFee: f[1], creditFee: f[2], total: feeTotal2027(f) };
+  if (f[3]) p.y2027.annualFee = f[3];
+}
+for (const su of SUITES) {
+  const own = BANK_FEES_2027[`${su.id}.suite`], card = BANK_FEES_2027[`${su.id}.card`];
+  if (!own) continue;
+  su.y2027 = { fee: feeTotal2027(own), feeParts: feeParts2027(own) };
+  if (own[3]) su.y2027.annualFee = own[3];
+  if (su.creditCard && card) su.y2027.creditCard = { fee: feeTotal2027(card), feeParts: feeParts2027(card) };
+}
+
+/* A SUITES entry at a date: from 1 Jan 2027 (PERIODS.bankFees2027) its 2027
+   fee, feeParts, annualFee and Credit Card Account fees; before it, or with
+   no readable date, the entry itself. `suite` is an entry, not an id. */
+function suiteAt(suite, when) {
+  const next = suite && suite.y2027;
+  if (!next || !inPeriod('bankFees2027', when)) return suite;
+  const out = Object.assign({}, suite, { fee: next.fee, feeParts: next.feeParts, feeYear: 2027, effective: PERIODS.bankFees2027 });
+  if (next.annualFee) out.annualFee = next.annualFee;
+  if (suite.creditCard && next.creditCard) out.creditCard = Object.assign({}, suite.creditCard, next.creditCard);
+  return out;
+}
+
+/* One date per set of Discovery Bank fees on record (2026's, which is no
+   date, and 2027's), the set in force on `when` first. For reading a fee off
+   a statement without knowing which year's it is: try each set in turn. */
+function bankFeeDates(when) {
+  const all = [null, PERIODS.bankFees2027.from];
+  return inPeriod('bankFees2027', when) ? all.reverse() : all;
+}
+
+/* A BANK_PRODUCTS row at a date: from 1 Jan 2027 (PERIODS.bankFees2027) its
+   2027 accountFee, vitalityMoneyFee, creditFee, total and annualFee, with
+   feeYear 2027; before it, or with no readable date, the row itself. The row
+   it was read from is never changed. */
+function bankFeesAt(prod, when) {
+  const next = prod && prod.y2027;
+  if (!next || !inPeriod('bankFees2027', when)) return prod;
+  return Object.assign({}, prod, next, { feeYear: 2027, effective: PERIODS.bankFees2027 });
+}
 const BANK_KINDS = ['suite', 'card', 'transaction', 'savings'];
 
 /* settings (+ ctx) → the BANK_PRODUCTS row: the tier from settings.suite,
    the kind from settings.bankKind (null = suite), the fees from
    settings.bankFees for a transaction account (null = bundled). A kind the
-   tier does not offer (Purple has only the Suite) falls back to the Suite. */
+   tier does not offer (Purple has only the Suite) falls back to the Suite.
+   ctx.when (a Date, 'YYYY-MM' or 'YYYY-MM-DD') is the day the fees are for:
+   the row's fees at that date (bankFeesAt). ctx may be the date itself.
+   No date: the 2026 fees. */
 function bankProductOf(settings, ctx) {
-  const x = ctx || {}, st = settings || {};
+  const x = ctx instanceof Date || typeof ctx === 'string' ? { when: ctx } : ctx || {}, st = settings || {};
   const kind = BANK_KINDS.includes(x.bankKind || st.bankKind) ? x.bankKind || st.bankKind : 'suite';
-  if (kind === 'savings') return BANK_PRODUCTS.find(p => p.kind === 'savings');
+  if (kind === 'savings') return bankFeesAt(BANK_PRODUCTS.find(p => p.kind === 'savings'), x.when);
   const suite = suiteOf(x.suite || st).id;
   const fees = (x.bankFees || st.bankFees) === 'payt' ? 'payt' : 'bundled';
   const rows = BANK_PRODUCTS.filter(p => p.suite === suite && p.kind === kind);
-  return rows.find(p => kind !== 'transaction' || p.fees === fees) || rows[0] || BANK_PRODUCTS.find(p => p.suite === suite && p.kind === 'suite');
+  const row = rows.find(p => kind !== 'transaction' || p.fees === fees) || rows[0] || BANK_PRODUCTS.find(p => p.suite === suite && p.kind === 'suite');
+  return bankFeesAt(row, x.when);
 }
 
 const RATES = {
@@ -433,7 +543,7 @@ const RATES = {
     cases: [{ when: 'assessed', value: 25, label: 'Done your Vitality Age and a Vitality Health Check in the last 12 months' }],
     source: 'BLACK: 10% straight away, 25% once you have done the Vitality Age assessment and a Vitality Health Check, on three return or six one-way local flights a year. Your Vitality Health status does not change it. We count 10% until you say you have done both; type 25 if you have.', year: 2026 },
   /* Your collection's Credit Card Account on its own (the downgrade option). */
-  ccFee: { label: 'Credit Card Account monthly fee', unit: 'R/month', value: 275, source: 'CCFEES: the account, Vitality Money and credit card fees together. R125 for Gold, R180 for Platinum and R275 for Black. Purple has no Credit Card Account on its own.', year: 2026 },
+  ccFee: { label: 'Credit Card Account monthly fee', unit: 'R/month', value: 275, y2027: { value: 294 }, source: 'CCFEES: the account, Vitality Money and credit card fees together. R125 for Gold, R180 for Platinum and R275 for Black; from 1 Jan 2027 R139, R194 and R294. Purple has no Credit Card Account on its own.', year: 2026 },
   paytFee: { label: 'Average fee per payment on the cheaper account', unit: 'R', value: 3.25, source: 'CCFEES: debit orders cost R3,75 and online payments R2,75; card purchases and moving money between your own accounts are free. The average is a guess.', year: 2026, guess: true },
   ccMilesRandPerMile: { label: 'Card spend for one Mile on the Credit Card Account, virtual card', unit: 'R per Mile', on: 'money', byStatus: { Blue: 100, Bronze: 65, Silver: 50, Gold: 40, Diamond: 20 }, source: 'GUIDE: the Credit Card Account column of your collection.', year: 2026 },
   ccTravelMoneyPct: { label: 'Bank\'s extra flight discount on the Credit Card Account (local flights)', unit: '%', band: 'ccFlightsLocal', avg: true, source: 'GUIDE: grows with your average card spend and your Vitality Money status, up to 15% on Gold, 25% on Platinum and 35% on Black.', year: 2026 },
@@ -602,21 +712,31 @@ function metOf(settings) {
   };
 }
 
-/* ctx: { spend, suite, bankKind, bankFees, met } — spend is the month's (or
-   the 12-month average) card spend, for band rates; suite, bankKind and
-   bankFees override the same settings; met: { [case]: true } for the
+/* A rate definition at a date: its y2027 block (a Discovery Bank fee that
+   changes on 1 Jan 2027) laid over it from then; otherwise the definition. */
+function rateAt(def, when) {
+  return def && def.y2027 && inPeriod('bankFees2027', when) ? Object.assign({}, def, def.y2027) : def;
+}
+
+/* ctx: { spend, when, suite, bankKind, bankFees, met } — spend is the
+   month's (or the 12-month average) card spend, for band rates; when is the
+   month or day the figure is for (a Date, 'YYYY-MM' or 'YYYY-MM-DD'): from
+   1 Jan 2027 the 2027 fees and spend bands (none = 2026's); suite, bankKind
+   and bankFees override the same settings; met: { [case]: true } for the
    conditions known to apply (see `cases` on a rate). */
 function rate(settings, key, status, ctx) {
   const o = settings && settings.rates ? settings.rates[key] : undefined;
   if (o !== undefined && o !== null && o !== '' && Number.isFinite(Number(o))) return Number(o);
-  const def = RATES[key] || altRate(key);
-  if (!def) return 0;
+  const when = ctx && ctx.when;
+  const def0 = RATES[key] || altRate(key);
+  if (!def0) return 0;
+  const def = rateAt(def0, when);
   const s = normStatuses(status);
   const suite = suiteOf((ctx && ctx.suite) || settings);
   const prod = bankProductOf(settings, ctx);
   /* the product's own figure first, then the Suite's, then RATES */
   const has = (o, k) => o && Object.prototype.hasOwnProperty.call(o, k);
-  const own = has(prod.rates, key) ? prod.rates[key] : (suite.rates || {})[key];
+  const own = rateAt(has(prod.rates, key) ? prod.rates[key] : (suite.rates || {})[key], when);
   let v;
   if (own && has(own, 'value')) v = own.value;
   else if (own && own.byStatus) v = own.byStatus[s[def.on]];
@@ -631,17 +751,23 @@ function rate(settings, key, status, ctx) {
   }
   if (def.band) {
     const name = has(prod.bands, def.band) ? prod.bands[def.band] : def.band;
-    const table = name ? bandTable(prod.suite || suite.id, name) : null;
+    const table = name ? bandTable(prod.suite || suite.id, name, when) : null;
     const row = table && table[s.money];
     v = row ? bandPct(table.bands, row, (ctx && ctx.spend) || 0) : 0;
   }
   return v !== null && Number.isFinite(v) ? v : 0;
 }
 
-/* SUITE_TABLES[suite][band], or null when that Suite earns nothing there. */
-function bandTable(suiteId, band) {
+/* SUITE_TABLES[suite][band], or null when that Suite earns nothing there.
+   From 1 Jan 2027 (PERIODS.rewards2027) its spend bands are the 2027 ones
+   (bands2027, the rewards guide's 2027 appendix) and `bands` says so, with
+   the 2027 percentages (pct2027 where a status changed, else the same);
+   before it, or with no readable date, the table itself. */
+function bandTable(suiteId, band, when) {
   const tables = SUITE_TABLES[suiteOf(suiteId).id] || {};
-  return tables[band] || null;
+  const table = tables[band] || null;
+  if (!table || !table.bands2027 || !inPeriod('rewards2027', when)) return table;
+  return Object.assign({}, table, table.pct2027, { bands: table.bands2027, bandsYear: 2027 });
 }
 
 /* alt.<id>.<field> → that bank's figure as a rate definition. */
@@ -658,4 +784,4 @@ function altRate(key) {
   return a ? { value: a[m[2]] || 0 } : null;
 }
 
-module.exports = { metOf, sourceText, chooseAlternative, altConfirmed, altTrust, altKinds, altLikeForLike, normStatus, normStatuses, statusIssues, FACE_VALUE: 0.1, RATES, ALTERNATIVES, BANDS, FLIGHT_BANDS, SHORT_BANDS, DIAMOND, SUITES, SUITE_TABLES, DEFAULT_SUITE, suiteOf, BANK_PRODUCTS, BANK_KINDS, bankProductOf, bandTable, bandPct, rate };
+module.exports = { metOf, sourceText, chooseAlternative, altConfirmed, altTrust, altKinds, altLikeForLike, normStatus, normStatuses, statusIssues, FACE_VALUE: 0.1, RATES, ALTERNATIVES, BANDS, FLIGHT_BANDS, SHORT_BANDS, BANDS_2027, FLIGHT_BANDS_2027, SHORT_BANDS_2027, DIAMOND, SUITES, SUITE_TABLES, DEFAULT_SUITE, suiteOf, suiteAt, BANK_PRODUCTS, BANK_KINDS, bankProductOf, bankFeesAt, bankFeeDates, bandTable, bandPct, rate };

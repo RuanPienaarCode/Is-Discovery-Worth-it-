@@ -55,16 +55,22 @@ const PERIODS = {
   gap2027: { label: 'Gap cover 2027 premiums', from: '2027-01-01', to: '2027-12-31', changes: '2028-01-01' },
   discoveryGap: { label: 'Discovery Gap Cover premiums', from: '2026-01-01', to: '2026-12-31', changes: '2027-01-01', next: 'discoveryGap2027' },
   discoveryGap2027: { label: 'Discovery Gap Cover 2027 premiums', from: '2027-01-01', to: '2027-12-31', changes: '2028-01-01' },
-  bankFees: { label: 'Discovery Bank fees', from: '2026-09-01', to: null, changes: null },
-  rewards: { label: 'Discovery Bank rewards', from: '2026-11-01', to: null, changes: null },
+  /* Discovery Bank's fees and Vitality Money spend bands change on 1 January
+     2027 (fees guides effective from 1 Jan 2027; the 2027 appendix of each
+     rewards guide). Both years are in rates.js, which picks by date, so the
+     change does not make the data stale. */
+  bankFees: { label: 'Discovery Bank fees', from: '2026-09-01', to: '2026-12-31', changes: '2027-01-01', next: 'bankFees2027' },
+  bankFees2027: { label: 'Discovery Bank 2027 fees', from: '2027-01-01', to: null, changes: null },
+  rewards: { label: 'Discovery Bank rewards', from: '2026-11-01', to: '2026-12-31', changes: '2027-01-01', next: 'rewards2027' },
+  rewards2027: { label: 'Discovery Bank 2027 rewards spend bands', from: '2027-01-01', to: null, changes: null },
 };
 
 const MARKET = {
-  asOf: '2026-11-03',
+  asOf: '2026-11-29',
   /* the day before 2027 prices start: some plans and gap covers had not
      published theirs by asOf, so those rows go out of date then */
   reviewBy: '2026-12-31',
-  note: 'Discovery Bank rewards as at 1 November 2026, bank fees from 1 September 2026, and 2026 prices for medical aid, gap cover and insurance, with the 2027 prices already published (Discovery Health and most other medical aids, some gap cover) taking over on 1 January 2027. Medical aids change their prices every January. Every figure and its source is listed in docs/market-data-sources.html.',
+  note: 'Discovery Bank fees and rewards as at 1 November 2026, with the 2027 fees and spend bands taking over on 1 January 2027; 2026 prices for medical aid, gap cover and insurance, with the 2027 prices already published (Discovery Health and most other medical aids, some gap cover, all still awaiting approval by the Council for Medical Schemes) taking over on 1 January 2027. Medical aids change their prices every January. Every figure and its source is listed in docs/market-data-sources.html.',
   periods: PERIODS,
 };
 
