@@ -2,10 +2,11 @@
 /* The colour palettes the page can wear. The first is the page as it was
    first built (Discovery's colours, the base tokens in src/styles.css, no
    class); each other one is a class on .dc-page (dc-pal dc-pal-<id>) whose
-   tokens live in src/css/palettes.css (Midnight's in src/css/midnight.css),
+   tokens live in src/css/palettes.css (Midnight's in src/css/midnight.css,
+   Discovery app's in src/css/app.css),
    light and dark. Midnight is the default (29 Nov 2026, replacing Meadow);
-   everyone can still choose another. Colour only — except Midnight, which
-   also brings its own type, corners, cards and side menu; words and layout
+   everyone can still choose another. Colour only — except Midnight and Discovery app, which
+   also bring its own type, corners, cards and side menu; words and layout
    order are the same in every palette.
    tests/palettes.test.cjs checks every palette here has both token sets and
    that every text and shape pair passes WCAG AA. */
@@ -13,6 +14,7 @@
 const PALETTES = [
   { id: 'discovery', name: 'Discovery colours', blurb: 'Discovery navy, sky blue and pink.' },
   { id: 'midnight', name: 'Midnight', blurb: 'Deep navy dashboard: glassy cards, indigo and violet.' },
+  { id: 'app', name: 'Discovery app', blurb: 'Like the Discovery phone app: white cards, navy labels and a pink-to-violet ribbon.' },
   { id: 'sunrise', name: 'Sunrise', blurb: 'Bright and friendly: warm cream and tangerine.' },
   { id: 'meadow', name: 'Meadow', blurb: 'Bright and friendly: fresh greens and sky blue.' },
   { id: 'onyx', name: 'Onyx and gold', blurb: 'Premium and dark: near-black and warm gold.' },

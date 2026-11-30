@@ -1,0 +1,243 @@
+/* "Discovery app" — a look taken from the Discovery Bank phone app
+   (screenshots of its Bank home and Discovery Miles screens, 30 Nov 2026).
+   Values were read off the screenshots' pixels (2x, halved to points):
+     page and cards #ffffff, card hairline #ebebeb, card corner 10pt with a
+     soft shadow below; headings #292b2c, text #3c3c3c, quiet text #656565;
+     navy #004a8b for titles, filled labels, menu icons and dots; a 2pt
+     ribbon under the header from #f7126c through #c628a9 to #9540e7; line
+     icons in magenta #c628a9; the segmented switch is a #ebebeb track
+     (10pt corners) holding a white pill; the progress bar is a 30pt round
+     bar in #ff1c8a, #1cabec and #ab47bc; ring colours #5f9a50, #20dacc,
+     #04b0da, #5547f4, #9b16da, #ed04a5; over budget #da192a (deepened to #cc1626 to read on its pill); the
+     Vitality Money panel a lilac wash #d6cdde to #c9c9dc.
+   The app has no dark mode: the dark set is ours, built on its navy.
+   Product colours keep the app's ring hues but are deepened where a hue is
+   too pale to read on white (WCAG AA, tests/palettes.test.cjs). Card
+   padding is NOT changed: the app's 16–20pt matches the page's own 20/22px,
+   and overriding it broke the Flows card on phones before. The app's own
+   typeface is not identified; the phone's system font stands in. */
+
+.dc-page.dc-pal-app {
+  --dc-bg: #0a1422;
+  --dc-rail: #07101b;
+  --dc-surface: #111d2e;
+  --dc-surface-2: #172639;
+  --dc-surface-3: #203247;
+  --dc-line: rgba(220, 232, 250, 0.09);
+  --dc-line-2: rgba(220, 232, 250, 0.16);
+  --dc-text: #f3f5f8;
+  --dc-text-2: #cfd6e0;
+  --dc-muted: #9ba7b7;
+  --dc-accent: #3d9cff;
+  --dc-accent-rgb: 61, 156, 255;
+  --dc-accent-ink: #7cbcff;
+  --dc-navy: #0b5fae;
+  --dc-navy-2: #1067b8;
+  --dc-pink: #ff4f9f;
+  --dc-pink-rgb: 255, 79, 159;
+  --dc-pos: #6fd08a;
+  --dc-pos-rgb: 111, 208, 138;
+  --dc-neg: #ff7a85;
+  --dc-neg-rgb: 255, 122, 133;
+  --dc-amber: #ffc861;
+  --dc-amber-rgb: 255, 200, 97;
+  --c-bank: #ff4fa3; --c-bank-ink: #ff6fb4; --c-bank-rgb: 255, 79, 163;
+  --c-health: #2fd9c9; --c-health-ink: #2fd9c9; --c-health-rgb: 47, 217, 201;
+  --c-gap: #c06bff; --c-gap-ink: #c98aff; --c-gap-rgb: 192, 107, 255;
+  --c-insure: #8f85ff; --c-insure-ink: #a39bff; --c-insure-rgb: 143, 133, 255;
+  --c-life: #ffae4a; --c-life-ink: #ffae4a; --c-life-rgb: 255, 174, 74;
+  --dc-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.7);
+  --checkbox-border-color: rgba(220, 232, 250, 0.45);
+  --ap-ribbon: linear-gradient(90deg, #f7126c 0%, #c628a9 50%, #9540e7 100%);
+  --ap-icon: #ff6ec4;
+  --ap-tab: #b9c6d8;
+  --ap-tab-on: #ff8cc4;
+  --ap-label: #0b5fae;
+  --ap-track: #203247;
+  --ap-wash: linear-gradient(180deg, #262540 0%, #1b2338 100%);
+  --ap-wash-text: #f3f5f8;
+  --ap-chart-paid: #8796aa;
+  --ap-chart-back: #e07ac4;
+  --ap-chart-line: #f3f5f8;
+}
+.theme-light .dc-page.dc-pal-app {
+  --dc-bg: #ffffff;
+  --dc-rail: #ffffff;
+  --dc-surface: #ffffff;
+  --dc-surface-2: #f4f4f4;
+  --dc-surface-3: #ebebeb;
+  --dc-line: #ebebeb;
+  --dc-line-2: #dbdbdb;
+  --dc-text: #292b2c;
+  --dc-text-2: #3c3c3c;
+  --dc-muted: #656565;
+  --dc-accent: #004a8b;
+  --dc-accent-rgb: 0, 74, 139;
+  --dc-accent-ink: #004a8b;
+  --dc-navy: #004a8b;
+  --dc-navy-2: #0a5598;
+  --dc-pink: #ff1c8a;
+  --dc-pink-rgb: 255, 28, 138;
+  --dc-pos: #3b7a2e;
+  --dc-pos-rgb: 59, 122, 46;
+  --dc-neg: #cc1626;
+  --dc-neg-rgb: 204, 22, 38;
+  --dc-amber: #8a5600;
+  --dc-amber-rgb: 138, 86, 0;
+  --c-bank: #e5007e; --c-bank-ink: #b8005f; --c-bank-rgb: 229, 0, 126;
+  --c-health: #0e8f86; --c-health-ink: #0a6d66; --c-health-rgb: 14, 143, 134;
+  --c-gap: #9b16da; --c-gap-ink: #8312bb; --c-gap-rgb: 155, 22, 218;
+  --c-insure: #5547f4; --c-insure-ink: #4335e0; --c-insure-rgb: 85, 71, 244;
+  --c-life: #c06a00; --c-life-ink: #8a4d00; --c-life-rgb: 192, 106, 0;
+  --dc-shadow: 0 2px 10px rgba(0, 0, 0, 0.14);
+  --checkbox-border-color: #656565;
+  --ap-icon: #c628a9;
+  --ap-tab: #004a8b;
+  --ap-tab-on: #c4006a;
+  --ap-label: #004a8b;
+  --ap-track: #ebebeb;
+  --ap-wash: linear-gradient(180deg, #d6cdde 0%, #c9c9dc 100%);
+  --ap-wash-text: #292b2c;
+  --ap-chart-paid: #8a8a8a;
+  --ap-chart-back: #d65db1;
+  --ap-chart-line: #004a8b;
+}
+
+/* ── type and corners ── */
+.dc-page.dc-pal.dc-pal-app {
+  --dc-font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --dc-radius: 10px;
+  --dc-radius-sm: 8px;
+  letter-spacing: 0.01em;
+}
+.dc-page.dc-pal.dc-pal-app h1.dc-title { font-size: 22px; font-weight: 600; letter-spacing: 0; }
+.dc-page.dc-pal.dc-pal-app.is-phone h1.dc-title { font-size: 20px; }
+.dc-page.dc-pal.dc-pal-app .dc-kicker { letter-spacing: 0.06em; color: var(--ap-label); }
+.theme-dark .dc-page.dc-pal.dc-pal-app .dc-kicker { color: var(--dc-accent-ink); }
+
+/* ── the ribbon: a 2px pink-to-violet line along the top, as under the app's header ── */
+.dc-page.dc-pal.dc-pal-app .dc-stage::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--ap-ribbon);
+  z-index: 3;
+  pointer-events: none;
+}
+.dc-page.dc-pal.dc-pal-app .dc-stage { background: var(--dc-bg); }
+
+/* ── cards: white, a hairline, 10px corners and a soft shadow below ── */
+.dc-page.dc-pal.dc-pal-app .dc-card,
+.dc-page.dc-pal.dc-pal-app .dc-rows,
+.dc-page.dc-pal.dc-pal-app .dc-onb-card,
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-card {
+  background: var(--dc-surface);
+  border: 1px solid var(--dc-line);
+  border-radius: 10px;
+  box-shadow: var(--dc-shadow);
+}
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-grid { gap: 20px; }
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-title { color: var(--ap-label); font-size: 16px; font-weight: 700; letter-spacing: 0.01em; }
+.theme-dark .dc-page.dc-pal.dc-pal-app .dc-of .dc-of-title { color: var(--dc-text); }
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-line { color: var(--dc-muted); letter-spacing: 0.02em; }
+
+/* the progress bar under a figure: a round bar, not an edge strip */
+.dc-page.dc-pal.dc-pal-app .dc-kpi::after { left: 22px; right: 22px; bottom: 10px; height: 6px; border-radius: 6px; }
+.dc-page.dc-pal.dc-pal-app .dc-kpi { padding-bottom: 28px; }
+
+/* ── icons: line icons in magenta, no filled square behind them ── */
+.dc-page.dc-pal.dc-pal-app .dc-tile,
+.dc-page.dc-pal.dc-pal-app .dc-tile.is-plain {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background: none;
+  color: var(--ap-icon);
+}
+.dc-page.dc-pal.dc-pal-app .dc-tile .dc-art,
+.dc-page.dc-pal.dc-pal-app .dc-tile .dc-icon { color: var(--ap-icon); }
+.dc-page.dc-pal.dc-pal-app .dc-tile .dc-tile-logo,
+.dc-page.dc-pal.dc-pal-app .dc-tile .dc-icon { width: 26px; height: 26px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile.dc-tile-lg { width: 48px; height: 48px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile.dc-tile-lg .dc-tile-logo { width: 32px; height: 32px; }
+
+/* ── labels: the app's small filled navy tags (white, bold, near-square) ── */
+.dc-page.dc-pal.dc-pal-app .dc-pill,
+.dc-page.dc-pal.dc-pal-app .dc-badge,
+.dc-page.dc-pal.dc-pal-app .dc-ptag,
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-when { border-radius: 3px; font-weight: 700; letter-spacing: 0.04em; }
+.dc-page.dc-pal.dc-pal-app .dc-badge.is-measured,
+.dc-page.dc-pal.dc-pal-app .dc-badge.is-statement,
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-when:not(.is-urgent),
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-count { background: var(--ap-label); color: #ffffff; }
+.dc-page.dc-pal.dc-pal-app .dc-of .dc-of-stat { border-radius: 10px; }
+
+/* ── the side menu: white, navy line icons; the open page in pink ── */
+.dc-page.dc-pal.dc-pal-app .dc-nav { background: var(--dc-rail); }
+.dc-page.dc-pal.dc-pal-app .dc-brand .dc-brand-mark { filter: none; }
+.dc-page.dc-pal.dc-pal-app button.dc-tab { min-height: 40px; border-radius: 8px; font-size: 14px; color: var(--ap-tab); }
+.dc-page.dc-pal.dc-pal-app button.dc-tab .dc-tab-icon .dc-art,
+.dc-page.dc-pal.dc-pal-app button.dc-tab .dc-tab-icon .dc-icon { color: var(--ap-tab); }
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon,
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon .dc-tile-logo,
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon .dc-icon { width: 20px; height: 20px; }
+@media (hover: hover) { .dc-page.dc-pal.dc-pal-app button.dc-tab:hover { background: var(--dc-surface-2); color: var(--ap-tab); } }
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active { background: var(--dc-surface-2); color: var(--ap-tab-on); font-weight: 600; }
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon .dc-art,
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon .dc-icon { color: var(--ap-tab-on); }
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active::before { width: 3px; background: var(--ap-ribbon); box-shadow: none; }
+.dc-page.dc-pal.dc-pal-app .dc-nav-foot { background: var(--ap-wash); color: var(--ap-wash-text); }
+.dc-page.dc-pal.dc-pal-app .dc-nav-foot .dc-nav-window,
+.dc-page.dc-pal.dc-pal-app .dc-nav-foot .dc-nav-meta { color: var(--ap-wash-text); }
+
+/* the welcome screen sits on the Vitality Money lilac wash */
+.dc-page.dc-pal.dc-pal-app .dc-welcome.dc-hello { background: var(--ap-wash); color: var(--ap-wash-text); }
+
+/* ── the switch: a grey track holding a white pill ── */
+.dc-page.dc-pal.dc-pal-app .dc-seg { padding: 3px; border: 0; border-radius: 10px; background: var(--ap-track); }
+.dc-page.dc-pal.dc-pal-app button.dc-seg-btn { border-radius: 8px; font-size: 14px; font-weight: 500; color: var(--dc-muted); }
+.dc-page.dc-pal.dc-pal-app button.dc-seg-btn[aria-pressed="true"] {
+  background: var(--dc-surface);
+  color: var(--dc-text);
+  font-weight: 600;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+/* ── buttons: the main one filled navy; the rest white with a hairline ── */
+.dc-page.dc-pal.dc-pal-app button.dc-btn,
+.dc-page.dc-pal.dc-pal-app .dc-onb button.dc-onb-btn { border-radius: 8px; font-weight: 600; }
+.dc-page.dc-pal.dc-pal-app button.dc-btn.dc-btn-primary,
+.dc-page.dc-pal.dc-pal-app .dc-onb button.dc-onb-btn.is-primary,
+.dc-page.dc-pal.dc-pal-app button.dc-hello-go {
+  border-color: transparent;
+  background: var(--dc-navy);
+  color: #ffffff;
+  box-shadow: none;
+}
+.dc-page.dc-pal.dc-pal-app button.dc-hello-go { border-radius: 8px; }
+@media (hover: hover) {
+  .dc-page.dc-pal.dc-pal-app button.dc-btn.dc-btn-primary:hover,
+  .dc-page.dc-pal.dc-pal-app .dc-onb button.dc-onb-btn.is-primary:hover,
+  .dc-page.dc-pal.dc-pal-app button.dc-hello-go:hover { background: var(--dc-navy-2); }
+}
+
+/* ── fields ── */
+.dc-page.dc-pal.dc-pal-app input.dc-inp,
+.dc-page.dc-pal.dc-pal-app select.dc-inp { border-radius: 8px; border-color: var(--dc-line-2); background-color: var(--dc-surface); }
+.dc-page.dc-pal.dc-pal-app .dc-onb .dc-onb-opt { border-radius: 10px; }
+
+/* ── graphs: the Financial Analyser's pink-purple and grey, a navy line ── */
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-paid,
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-swatch.is-paid { fill: var(--ap-chart-paid); background: var(--ap-chart-paid); }
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-back,
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-swatch.is-back { fill: var(--ap-chart-back); background: var(--ap-chart-back); }
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-line { stroke: var(--ap-chart-line); }
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-dot { fill: var(--ap-chart-line); }
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-swatch.is-after { background: var(--ap-chart-line); }
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-dot.is-better { fill: var(--dc-pos); }
+.dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-dot.is-worse { fill: var(--dc-neg); }
+/* quiet words on the lilac wash need a deeper grey than on white */
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-welcome.dc-hello { --dc-muted: #4a4a50; }
