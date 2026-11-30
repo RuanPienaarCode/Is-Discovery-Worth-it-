@@ -39,6 +39,46 @@ function applyPalette(page, id) {
   }
   const any = want !== BASE_PALETTE;
   if (page.classList.contains('dc-pal') !== any) page.classList.toggle('dc-pal', any);
+  if (want === 'app') addInkGradients(page);
+}
+
+/* The Discovery app look draws its line icons in a fade, as the app does
+   (measured 30 Nov 2026: violet #b233c2 at the top right to pink #ee1677
+   at the bottom left). CSS can't fade a stroke by itself, so the page
+   carries two hidden SVG gradients that src/css/app.css points the icon
+   lines at (stroke: url(#dc-ap-ink)). Units are the icons' own 24-unit
+   box, so a straight line still gets its colour. They go on the page's
+   container, not the page: each render clears the page. Built once, no
+   innerHTML. */
+const INKS = [['dc-ap-ink', '#b233c2', '#ee1677'], ['dc-ap-ink-dark', '#d98bff', '#ff6fb0']];
+function addInkGradients(page) {
+  const host = page && page.parentNode;
+  if (!host || typeof host.querySelector !== 'function' || host.querySelector('.dc-ap-inks')) return;
+  const doc = page.ownerDocument;
+  if (!doc || typeof doc.createElementNS !== 'function') return;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = doc.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'dc-ap-inks');
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('width', '0');
+  svg.setAttribute('height', '0');
+  svg.setAttribute('style', 'position:absolute;width:0;height:0;overflow:hidden;pointer-events:none');
+  const defs = doc.createElementNS(NS, 'defs');
+  for (const [id, from, to] of INKS) {
+    const g = doc.createElementNS(NS, 'linearGradient');
+    g.setAttribute('id', id);
+    g.setAttribute('gradientUnits', 'userSpaceOnUse');
+    g.setAttribute('x1', '22'); g.setAttribute('y1', '2'); g.setAttribute('x2', '2'); g.setAttribute('y2', '22');
+    for (const [off, col] of [['0', from], ['1', to]]) {
+      const st = doc.createElementNS(NS, 'stop');
+      st.setAttribute('offset', off);
+      st.setAttribute('stop-color', col);
+      g.appendChild(st);
+    }
+    defs.appendChild(g);
+  }
+  svg.appendChild(defs);
+  host.appendChild(svg);
 }
 
 module.exports = { PALETTES, BASE_PALETTE, DEFAULT_PALETTE, paletteOf, applyPalette };

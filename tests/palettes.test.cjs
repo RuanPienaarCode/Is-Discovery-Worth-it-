@@ -13,7 +13,8 @@
    6. Midnight's own pairs: white on both stops of its main button, the
       badge icon on every product fill;
    7. Discovery app's own pairs: line icons, menu words, white on the navy
-      label, switch words on the track, graph colours, words on the wash. */
+      label, switch words on the track, graph colours, words on the wash,
+      and in light the navy menu's words and open row. */
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -103,6 +104,14 @@ for (const p of PALETTES.slice(1)) {
       check('open menu item', c('--ap-tab-on'), c('--dc-surface-2'), 'open tab', 4.5);
       check('white', WHITE, c('--ap-label'), 'navy label', 4.5);
       check('switch word', c('--dc-muted'), c('--ap-track'), 'switch track', 4.5);
+      if (!dark) {
+        for (const k of ['--ap-menu-text', '--ap-menu-label']) check(k, c(k), c('--ap-menu'), 'navy menu', 4.5);
+        check('white', WHITE, c('--ap-menu'), 'navy menu', 4.5);
+        check('open menu item', WHITE, c('--ap-menu-on'), 'open row', 4.5);
+        check('menu item', c('--ap-menu-text'), c('--ap-menu-on'), 'open row', 4.5);
+        const on = over(WHITE, 0.14, c('--ap-menu'));
+        assert.ok(ratio(on, c('--ap-menu-on')) < 1.08, 'app: --ap-menu-on is about white at 14% over the menu');
+      }
       for (const k of ['--ap-chart-paid', '--ap-chart-back', '--ap-chart-line']) check(k, c(k), c('--dc-surface'), 'card', 3);
       for (const stop of /#[0-9a-f]{6}/gi[Symbol.match](t['--ap-wash'])) {
         check('wash words', c('--ap-wash-text'), hex(stop), 'wash', 4.5);
