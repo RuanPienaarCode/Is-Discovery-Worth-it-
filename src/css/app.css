@@ -4,7 +4,8 @@
      page and cards #ffffff, card hairline #ebebeb, card corner 10pt with a
      soft shadow below; headings #292b2c, text #3c3c3c, quiet text #656565;
      navy #004a8b for titles, filled labels, menu icons and dots; a 2pt
-     ribbon under the header from #f7126c through #c628a9 to #9540e7; line
+     ribbon under the header from #f8116b through #c628a8 to #953fe7 (eight
+     stops read along it); line
      icons in magenta #c628a9; the segmented switch is a #ebebeb track
      (10pt corners) holding a white pill; the progress bar is a 30pt round
      bar in #ff1c8a, #1cabec and #ab47bc; ring colours #5f9a50, #20dacc,
@@ -48,7 +49,8 @@
   --c-life: #ffae4a; --c-life-ink: #ffae4a; --c-life-rgb: 255, 174, 74;
   --dc-shadow: 0 8px 24px -12px rgba(0, 0, 0, 0.7);
   --checkbox-border-color: rgba(220, 232, 250, 0.45);
-  --ap-ribbon: linear-gradient(90deg, #f7126c 0%, #c628a9 50%, #9540e7 100%);
+  --ap-ribbon: linear-gradient(90deg, #f8116b 0%, #ec177a 14%, #df1d89 28%, #d32399 43%, #c628a8 57%, #ae34c8 71%, #a139d7 86%, #953fe7 100%);
+  --ap-outline: linear-gradient(90deg, #e51a82 0%, #d2279d 45%, #9440e8 100%);
   --ap-icon: #ff6ec4;
   --ap-tab: #b9c6d8;
   --ap-tab-on: #ff8cc4;
@@ -101,6 +103,10 @@
   --ap-chart-paid: #8a8a8a;
   --ap-chart-back: #d65db1;
   --ap-chart-line: #004a8b;
+  --ap-menu: #004a8b;
+  --ap-menu-text: #dce7f3;
+  --ap-menu-label: #c2d3e6;
+  --ap-menu-on: #1f5f98;
 }
 
 /* ── type and corners ── */
@@ -148,11 +154,16 @@
 .dc-page.dc-pal.dc-pal-app .dc-kpi::after { left: 22px; right: 22px; bottom: 10px; height: 6px; border-radius: 6px; }
 .dc-page.dc-pal.dc-pal-app .dc-kpi { padding-bottom: 28px; }
 
-/* ── icons: line icons in magenta, no filled square behind them ── */
+/* ── icons: thin line icons in a violet-to-pink fade, no filled square
+   behind them. Measured: offer icons about 38pt across, fading from
+   #b233c2 (top right) to #ee1677 (bottom left), lines about 1.5pt. The
+   fade is the hidden gradient src/palettes.js adds; --ap-icon is the flat
+   colour where a fade can't reach (Obsidian's own icons keep their
+   stroke attribute on the svg, which the rule below also catches). ── */
 .dc-page.dc-pal.dc-pal-app .dc-tile,
 .dc-page.dc-pal.dc-pal-app .dc-tile.is-plain {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   border-radius: 10px;
   background: none;
   color: var(--ap-icon);
@@ -160,9 +171,24 @@
 .dc-page.dc-pal.dc-pal-app .dc-tile .dc-art,
 .dc-page.dc-pal.dc-pal-app .dc-tile .dc-icon { color: var(--ap-icon); }
 .dc-page.dc-pal.dc-pal-app .dc-tile .dc-tile-logo,
-.dc-page.dc-pal.dc-pal-app .dc-tile .dc-icon { width: 26px; height: 26px; }
-.dc-page.dc-pal.dc-pal-app .dc-tile.dc-tile-lg { width: 48px; height: 48px; }
-.dc-page.dc-pal.dc-pal-app .dc-tile.dc-tile-lg .dc-tile-logo { width: 32px; height: 32px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile .dc-icon,
+.dc-page.dc-pal.dc-pal-app .dc-tile .dc-icon svg { width: 44px; height: 44px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile.dc-tile-lg { width: 54px; height: 54px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile.dc-tile-lg .dc-tile-logo { width: 52px; height: 52px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile svg,
+.dc-page.dc-pal.dc-pal-app .dc-tile svg * { stroke-width: 1.1px; }
+.dc-page.dc-pal.dc-pal-app .dc-tile svg[stroke="currentColor"],
+.dc-page.dc-pal.dc-pal-app .dc-tile svg [stroke="currentColor"],
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon svg[stroke="currentColor"],
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon svg [stroke="currentColor"] { stroke: url(#dc-ap-ink); }
+.dc-page.dc-pal.dc-pal-app .dc-tile svg [fill="currentColor"],
+.dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon svg [fill="currentColor"] { fill: url(#dc-ap-ink); }
+.theme-dark .dc-page.dc-pal.dc-pal-app .dc-tile svg[stroke="currentColor"],
+.theme-dark .dc-page.dc-pal.dc-pal-app .dc-tile svg [stroke="currentColor"],
+.theme-dark .dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon svg[stroke="currentColor"],
+.theme-dark .dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon svg [stroke="currentColor"] { stroke: url(#dc-ap-ink-dark); }
+.theme-dark .dc-page.dc-pal.dc-pal-app .dc-tile svg [fill="currentColor"],
+.theme-dark .dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon svg [fill="currentColor"] { fill: url(#dc-ap-ink-dark); }
 
 /* ── labels: the app's small filled navy tags (white, bold, near-square) ── */
 .dc-page.dc-pal.dc-pal-app .dc-pill,
@@ -178,12 +204,16 @@
 /* ── the side menu: white, navy line icons; the open page in pink ── */
 .dc-page.dc-pal.dc-pal-app .dc-nav { background: var(--dc-rail); }
 .dc-page.dc-pal.dc-pal-app .dc-brand .dc-brand-mark { filter: none; }
-.dc-page.dc-pal.dc-pal-app button.dc-tab { min-height: 40px; border-radius: 8px; font-size: 14px; color: var(--ap-tab); }
+.dc-page.dc-pal.dc-pal-app button.dc-tab { min-height: 44px; border-radius: 8px; font-size: 14px; color: var(--ap-tab); }
 .dc-page.dc-pal.dc-pal-app button.dc-tab .dc-tab-icon .dc-art,
 .dc-page.dc-pal.dc-pal-app button.dc-tab .dc-tab-icon .dc-icon { color: var(--ap-tab); }
 .dc-page.dc-pal.dc-pal-app .dc-tab-icon,
 .dc-page.dc-pal.dc-pal-app .dc-tab-icon .dc-tile-logo,
-.dc-page.dc-pal.dc-pal-app .dc-tab-icon .dc-icon { width: 20px; height: 20px; }
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon .dc-icon,
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon .dc-icon svg { width: 26px; height: 26px; }
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon svg,
+.dc-page.dc-pal.dc-pal-app .dc-tab-icon svg * { stroke-width: 1.4px; }
+.dc-page.dc-pal.dc-pal-app button.dc-tab { gap: 12px; }
 @media (hover: hover) { .dc-page.dc-pal.dc-pal-app button.dc-tab:hover { background: var(--dc-surface-2); color: var(--ap-tab); } }
 .dc-page.dc-pal.dc-pal-app button.dc-tab.is-active { background: var(--dc-surface-2); color: var(--ap-tab-on); font-weight: 600; }
 .dc-page.dc-pal.dc-pal-app button.dc-tab.is-active .dc-tab-icon .dc-art,
@@ -241,3 +271,48 @@
 .dc-page.dc-pal.dc-pal-app .dc-trend .dc-trend-dot.is-worse { fill: var(--dc-neg); }
 /* quiet words on the lilac wash need a deeper grey than on white */
 .theme-light .dc-page.dc-pal.dc-pal-app .dc-welcome.dc-hello { --dc-muted: #4a4a50; }
+
+/* ── light theme: a navy side menu (and phone top bar and drawer), white
+   words, the open page a lighter navy row with the ribbon as its marker.
+   Ruan's pick of three options, 30 Nov 2026. The dark theme keeps its
+   dark rail. --ap-menu-on is white at 14% over the navy, as a flat colour
+   the contrast test can read. ── */
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav,
+.theme-light .dc-page.dc-pal.dc-pal-app.is-narrow .dc-nav-drawer { background: var(--ap-menu); color: #ffffff; border-right: 0; }
+.theme-light .dc-page.dc-pal.dc-pal-app.is-narrow .dc-nav { border-bottom: 0; }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-brand-name,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav-current,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav-current-icon,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-nav-menu,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-nav-close { color: #ffffff; }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-brand-sub,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav-label,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav-drawer-title { color: var(--ap-menu-label); opacity: 1; }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab .dc-tab-icon .dc-art,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab .dc-tab-icon .dc-icon { color: var(--ap-menu-text); }
+@media (hover: hover) { .theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab:hover { background: rgba(255, 255, 255, 0.08); color: #ffffff; } }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab.is-active { background: var(--ap-menu-on); color: #ffffff; }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab.is-active .dc-tab-icon .dc-art,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab.is-active .dc-tab-icon .dc-icon { color: #ffffff; }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab.is-active .dc-tab-icon svg[stroke="currentColor"],
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab.is-active .dc-tab-icon svg [stroke="currentColor"] { stroke: #ffffff; }
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav button.dc-tab.is-active .dc-tab-icon svg [fill="currentColor"] { fill: #ffffff; }
+
+/* ── the "more" buttons: an outlined pill whose line fades pink to violet,
+   as the app's AI button (#e51a82 to #9440e8). ── */
+.dc-page.dc-pal.dc-pal-app button.dc-more,
+.dc-page.dc-pal.dc-pal-app .dc-of button.dc-of-more {
+  border: 1.5px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(var(--dc-surface), var(--dc-surface)) padding-box, var(--ap-outline) border-box;
+  color: var(--dc-text);
+}
+.dc-page.dc-pal.dc-pal-app button.dc-more[aria-expanded="true"],
+.dc-page.dc-pal.dc-pal-app .dc-of button.dc-of-more[aria-expanded="true"] { background: linear-gradient(var(--dc-surface-2), var(--dc-surface-2)) padding-box, var(--ap-outline) border-box; }
+@media (hover: hover) {
+  .dc-page.dc-pal.dc-pal-app button.dc-more:hover,
+  .dc-page.dc-pal.dc-pal-app .dc-of button.dc-of-more:hover { background: linear-gradient(var(--dc-surface-2), var(--dc-surface-2)) padding-box, var(--ap-outline) border-box; }
+}
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav-current-icon .dc-art,
+.theme-light .dc-page.dc-pal.dc-pal-app .dc-nav-current-icon .dc-icon { color: #ffffff; }
