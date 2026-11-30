@@ -5,6 +5,7 @@
    the mode on and off (keeping the typed answers, and leaving the example
    first); a Miles CSV or a budget note appearing refreshes the page, any
    other note does not. Made-up figures only. */
+require('./_jsx.cjs');
 const assert = require('node:assert');
 const Module = require('node:module');
 const path = require('node:path');

@@ -16,7 +16,7 @@ Module._load = function (request, ...rest) {
   return origLoad.call(this, request, ...rest);
 };
 const { buildTrend, quarterWindow, discoveryMonths } = require(path.join(root, 'src/trend.js'));
-const { renderTrend, resultText, chartLayout, chartLabel, productIds } = require(path.join(root, 'src/ui-trend.js'));
+const { resultText, chartLayout, chartLabel, productIds } = require(path.join(root, 'src/ui-trend.js'));
 const { measure } = require(path.join(root, 'src/measure.js'));
 const { buildStatement } = require(path.join(root, 'src/model.js'));
 const { buildProducts } = require(path.join(root, 'src/products.js'));
@@ -232,47 +232,38 @@ assert.strictEqual(resultText(NaN), 'about the same');
   assert.ok(/for Health/.test(chartLabel(tr, 'health')));
 }
 
-// ── renderTrend runs against a tiny DOM: heading, the note, the chart, the named button and its table
-{
-  const make = tag => {
-    const n = {
-      tagName: tag.toUpperCase(), children: [], attrs: {}, style: {}, dataset: {}, listeners: {}, className: '', hidden: false, _text: '',
-      get firstChild() { return this.children[0] || null; },
-      get textContent() { return this._text + this.children.map(c => c.textContent).join(''); },
-      set textContent(v) { this._text = String(v); this.children = []; },
-      appendChild(c) { this.children.push(c); c.parentNode = this; return c; },
-      removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
-      setAttribute(k, v) { this.attrs[k] = String(v); if (k === 'class') this.className = String(v); },
-      getAttribute(k) { return this.attrs[k] === undefined ? null : this.attrs[k]; },
-      addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
-      click() { for (const f of this.listeners.click || []) f({ preventDefault() {} }); },
-    };
-    return n;
-  };
-  global.document = { createElement: make, createElementNS: (ns, tag) => make(tag) };
-  const all = (n, pred, out = []) => { if (pred(n)) out.push(n); for (const c of n.children) all(c, pred, out); return out; };
-  const has = cls => n => (' ' + n.className + ' ').includes(' ' + cls + ' ');
-
-  const panel = make('div');
-  const sec = renderTrend(panel, { s, period: 'annual', money, per: v => v, now, trend: tr });
-  assert.ok(has('dc-trend')(sec));
-  assert.strictEqual(all(sec, n => n.tagName === 'H2')[0].textContent, 'Over time');
-  assert.strictEqual(all(sec, has('dc-trend-line'))[0].textContent, tr.note);
-  const chart = all(sec, n => n.tagName === 'SVG')[0];
-  assert.ok(chart && chart.attrs.role === 'img' && /Chart of 7 quarters/.test(chart.attrs['aria-label']));
-  assert.strictEqual(all(chart, n => n.tagName === 'RECT').length, tr.quarters.length * 2, 'two bars a quarter');
-  assert.strictEqual(all(chart, n => n.tagName === 'CIRCLE').length, tr.quarters.length, 'a marker a quarter');
-  assert.strictEqual(all(chart, n => n.tagName === 'POLYLINE').length, 1, 'one after-rewards line');
-  const toggle = all(sec, has('dc-trend-more'))[0];
+// ── the card (src/ui/Trend.jsx, React on happy-dom): heading, the note, the chart, the named button and its table
+const env = require('./_react-env.cjs');
+const { mount, trendView } = env.load('tests/_parts-entry.jsx');
+(async () => {
+  const all = (n, sel) => env.all(n, sel);
+  const v = mount('Trend', { s, period: 'annual', money, per: x => x, now, trend: tr });
+  assert.strictEqual(v.host.children.length, 1, 'one section, no wrapper of its own');
+  const sec = v.host.firstChild;
+  assert.ok(sec.classList.contains('dc-trend') && sec.classList.contains('dc-card'));
+  assert.strictEqual(all(sec, 'h2')[0].textContent, 'Over time');
+  assert.strictEqual(all(sec, '.dc-trend-line')[0].textContent, tr.note);
+  const chart = () => all(sec, 'svg.dc-trend-chart')[0];
+  assert.ok(chart() && chart().getAttribute('role') === 'img' && /Chart of 7 quarters/.test(chart().getAttribute('aria-label')));
+  assert.strictEqual(chart().namespaceURI, 'http://www.w3.org/2000/svg', 'a real SVG');
+  assert.strictEqual(all(chart(), 'rect').length, tr.quarters.length * 2, 'two bars a quarter');
+  assert.strictEqual(all(chart(), 'circle').length, tr.quarters.length, 'a marker a quarter');
+  assert.strictEqual(all(chart(), 'polyline').length, 1, 'one after-rewards line');
+  assert.strictEqual(all(chart(), 'title').length, tr.quarters.length, 'each quarter says its figures');
+  const toggle = all(sec, '.dc-trend-more')[0];
+  assert.strictEqual(toggle.tagName, 'BUTTON');
+  assert.strictEqual(toggle.type, 'button');
   assert.strictEqual(toggle.textContent, 'Show the numbers');
-  assert.strictEqual(toggle.attrs['aria-expanded'], 'false');
-  const numbers = all(sec, has('dc-trend-numbers'))[0];
+  assert.strictEqual(toggle.getAttribute('aria-expanded'), 'false');
+  const numbers = all(sec, '.dc-trend-numbers')[0];
   assert.strictEqual(numbers.hidden, true);
-  assert.strictEqual(toggle.attrs['aria-controls'], numbers.id);
-  toggle.click();
+  assert.ok(numbers.id);
+  assert.strictEqual(toggle.getAttribute('aria-controls'), numbers.id);
+  env.click(toggle); await env.tick();
   assert.strictEqual(numbers.hidden, false);
   assert.strictEqual(toggle.textContent, 'Hide the numbers');
-  const bodyRows = all(numbers, n => n.tagName === 'TR' && n.parentNode && n.parentNode.tagName === 'TBODY');
+  assert.strictEqual(toggle.getAttribute('aria-expanded'), 'true');
+  const bodyRows = all(numbers, 'tbody > tr');
   assert.strictEqual(bodyRows.length, tr.quarters.length);
   assert.ok(bodyRows[0].textContent.startsWith('Jul to Sep 2026'), 'newest first in the table');
   const text = numbers.textContent;
@@ -280,19 +271,44 @@ assert.strictEqual(resultText(NaN), 'about the same');
   assert.ok(!/−R|-R|\bminus\b|\bnet\b/.test(text), 'no minus signs or "net" in the table');
   assert.ok(/rough: 2 months of statements/.test(text));
   // the product buttons switch the chart to one product
-  const chips = all(sec, has('dc-trend-chip'));
-  assert.deepStrictEqual(chips.map(c => c.textContent), ['All products', 'Bank', 'Health', 'Gap cover', 'Insure', 'Life'], 'no products map: all five');
-  assert.strictEqual(chips[0].attrs['aria-pressed'], 'true');
-  chips[2].click();
-  assert.strictEqual(chips[2].attrs['aria-pressed'], 'true');
-  assert.ok(/for Health/.test(all(sec, n => n.tagName === 'SVG')[0].attrs['aria-label']));
-  chips[0].click();
+  const chips = () => all(sec, '.dc-trend-chip');
+  assert.deepStrictEqual(chips().map(c => c.textContent), ['All products', 'Bank', 'Health', 'Gap cover', 'Insure', 'Life'], 'no products map: all five');
+  assert.strictEqual(chips()[0].getAttribute('aria-pressed'), 'true');
+  env.click(chips()[2]); await env.tick();
+  assert.strictEqual(chips()[2].getAttribute('aria-pressed'), 'true');
+  assert.strictEqual(chips()[0].getAttribute('aria-pressed'), 'false');
+  assert.ok(/for Health/.test(chart().getAttribute('aria-label')));
+  assert.ok(/^Health, 3 months at a time/.test(all(numbers, 'caption')[0].textContent), 'the table follows the chip');
+  // the choice outlives a redraw and a tab switch
+  v.rerender({ s, period: 'annual', money, per: x => x, now, trend: tr });
+  await env.tick();
+  assert.ok(/for Health/.test(chart().getAttribute('aria-label')), 'still Health after a redraw');
+  const w = mount('Trend', { trend: tr });
+  assert.ok(/for Health/.test(all(w.host, 'svg')[0].getAttribute('aria-label')), 'still Health after a tab switch');
+  w.unmount();
+  env.click(chips()[0]); await env.tick();
+  assert.strictEqual(trendView.shown, 'all');
+  env.click(toggle); await env.tick();
+  assert.strictEqual(numbers.hidden, true, 'the button closes it again');
+  v.unmount();
+  // one product: no chips
+  const t1 = buildTrend({ budget, s, now, products: { bank: true, health: false, gap: false, insure: false, life: false } });
+  assert.deepStrictEqual(productIds(t1), ['bank']);
+  const one = mount('Trend', { trend: t1 });
+  assert.strictEqual(all(one.host, '.dc-trend-chip').length, 0, 'one product: no chips');
+  assert.strictEqual(all(one.host, 'svg').length, 1, 'but the chart');
+  one.unmount();
   // an empty trend: heading and the note only
-  const p2 = make('div');
-  const sec2 = renderTrend(p2, { trend: buildTrend({ budget: null, s, now }) });
-  assert.strictEqual(all(sec2, n => n.tagName === 'SVG').length, 0);
-  assert.strictEqual(all(sec2, has('dc-trend-more')).length, 0);
-  delete global.document;
-}
+  const e = mount('Trend', { trend: buildTrend({ budget: null, s, now }) });
+  assert.strictEqual(all(e.host, 'svg').length, 0);
+  assert.strictEqual(all(e.host, '.dc-trend-more').length, 0);
+  assert.strictEqual(all(e.host, 'h2')[0].textContent, 'Over time');
+  e.unmount();
+  // no trend at all: the same, without throwing
+  const n0 = mount('Trend', {});
+  assert.strictEqual(all(n0.host, 'svg').length, 0);
+  n0.unmount();
 
-console.log('trend ok');
+  console.log('trend ok');
+  process.exit(0);
+})().catch(err => { console.error(err); process.exit(1); });

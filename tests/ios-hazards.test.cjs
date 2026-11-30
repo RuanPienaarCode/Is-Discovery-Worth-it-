@@ -14,7 +14,7 @@ const srcDir = path.join(root, 'src');
 const NODE_REQUIRES = /require\(\s*['"](?:node:)?(fs|path|os|child_process|crypto|http|https|net|electron)['"]\s*\)/;
 
 const jsFiles = (dir, rel = '') => fs.readdirSync(dir, { withFileTypes: true }).flatMap(d =>
-  d.isDirectory() ? jsFiles(path.join(dir, d.name), rel + d.name + '/') : d.name.endsWith('.js') ? [rel + d.name] : []);
+  d.isDirectory() ? jsFiles(path.join(dir, d.name), rel + d.name + '/') : /\.jsx?$/.test(d.name) ? [rel + d.name] : []);
 for (const f of jsFiles(srcDir)) {
   const text = fs.readFileSync(path.join(srcDir, f), 'utf8');
   assert.ok(!text.includes('(?<'), `${f}: lookbehind/named-group regex literal — iOS 15 fatal`);

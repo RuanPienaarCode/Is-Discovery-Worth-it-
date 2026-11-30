@@ -3,8 +3,9 @@
    Made-up households only: "Sam" in Sometown, figures typed by hand.
    Each lever must appear when the setup can use it and not otherwise, its
    gain must be the model's own statement difference, the list is sorted,
-   anything under R100 is dropped, and the renderer draws one card per
-   lever with a named "What to do" button. */
+   anything under R100 is dropped, and the React component (src/ui/
+   Levers.jsx, driven on happy-dom through tests/_react-env.cjs) draws one
+   card per lever with a named "How it works" button. */
 const assert = require('node:assert');
 const path = require('node:path');
 const Module = require('node:module');
@@ -16,7 +17,7 @@ Module._load = function (request, ...rest) {
   return origLoad.call(this, request, ...rest);
 };
 const { computeLevers, worthOf, sameThingsBought, flightShare, MIN_GAIN } = require(path.join(root, 'src/levers.js'));
-const { renderLevers, figureOf, HEADING, NONE } = require(path.join(root, 'src/ui-levers.js'));
+const { figureOf, HEADING, NONE } = require(path.join(root, 'src/ui-levers.js'));
 const { buildStatement } = require(path.join(root, 'src/model.js'));
 const { rate } = require(path.join(root, 'src/rates.js'));
 Module._load = origLoad;
@@ -237,84 +238,93 @@ assert.deepStrictEqual(ids(tiny), [], `tiny household: nothing worth R100 (${ids
 assert.deepStrictEqual(computeLevers({}), []);
 assert.deepStrictEqual(computeLevers({ m, s: settings() }), [], 'no buildStatement: nothing');
 
-// ── the renderer ───────────────────────────────────────────────────────
-/* a tiny DOM: enough for dom.js el() and the button wiring */
-function fakeDocument() {
-  const make = tag => {
-    const n = {
-      tagName: tag.toUpperCase(), children: [], attrs: {}, listeners: {}, hidden: false, className: '', id: '', type: '',
-      _text: '',
-      get textContent() { return this._text + this.children.map(c => c.textContent).join(''); },
-      set textContent(v) { this._text = String(v); this.children = []; },
-      get firstChild() { return this.children[0] || null; },
-      appendChild(c) { this.children.push(c); c.parentNode = this; return c; },
-      removeChild(c) { this.children = this.children.filter(x => x !== c); return c; },
-      setAttribute(k, v) { this.attrs[k] = String(v); },
-      getAttribute(k) { return this.attrs[k]; },
-      addEventListener(t, f) { (this.listeners[t] = this.listeners[t] || []).push(f); },
-      click() { for (const f of this.listeners.click || []) f({ preventDefault() {} }); },
-      classList: { add() {}, toggle() {} },
-    };
-    return n;
-  };
-  return { createElement: make };
-}
-global.document = fakeDocument();
-const all = (node, cls) => {
-  const out = [];
-  const walk = n => { if ((' ' + n.className + ' ').includes(' ' + cls + ' ')) out.push(n); n.children.forEach(walk); };
-  walk(node);
-  return out;
-};
-const ctx = { s: settings(), period: 'annual', levers: sam };
-const panel = document.createElement('div');
-renderLevers(panel, ctx);
-assert.strictEqual(all(panel, 'dc-lev-h')[0].textContent, HEADING, 'the heading');
-assert.strictEqual(HEADING, 'What would add more, by these figures');
-assert.strictEqual(all(panel, 'dc-lev-card').length, sam.length, 'one card per lever');
-const first = all(panel, 'dc-lev-card')[0];
-assert.strictEqual(all(first, 'dc-lev-title')[0].textContent, sam[0].title);
-assert.strictEqual(all(first, 'dc-lev-line')[0].textContent, sam[0].line);
-assert.ok(/a year more$/.test(all(first, 'dc-lev-fig')[0].textContent), 'figure says "a year more"');
-const btn = all(first, 'dc-lev-btn')[0];
-assert.strictEqual(btn.tagName, 'BUTTON');
-assert.strictEqual(btn.type, 'button');
-assert.ok(btn.textContent.includes('How it works'), 'the button is named');
-const body = all(first, 'dc-lev-body')[0];
-assert.strictEqual(btn.getAttribute('aria-controls'), body.id);
-assert.strictEqual(btn.getAttribute('aria-expanded'), 'false');
-assert.strictEqual(body.hidden, true, 'what to do waits behind the button');
-assert.strictEqual(all(body, 'dc-lev-how')[0].textContent, sam[0].how);
-btn.click();
-assert.strictEqual(btn.getAttribute('aria-expanded'), 'true');
-assert.strictEqual(body.hidden, false, 'the button opens it');
-btn.click();
-assert.strictEqual(body.hidden, true, 'and closes it');
-/* a month at a time */
-const f = figureOf({ gain: 1200 }, { period: 'monthly' });
-assert.strictEqual(f.label, 'a month more');
-assert.strictEqual(f.amount.replace(/\s/g, ' '), 'R 100');
-assert.strictEqual(figureOf({ gain: 1200 }, { period: 'annual' }).label, 'a year more');
-assert.strictEqual(figureOf({ gain: 1200 }, { period: 'annual', money: v => 'X' + v, per: v => v / 2 }).amount, 'X600', 'ctx.money and ctx.per are used');
-/* the Overview's top three, and a way to all of them */
-let asked = 0;
-const p3 = document.createElement('div');
-renderLevers(p3, Object.assign({}, ctx, { limit: 3, onAll: () => { asked++; } }));
-assert.strictEqual(all(p3, 'dc-lev-card').length, 3, 'limit 3');
-const allBtn = all(p3, 'dc-lev-all')[0];
-assert.ok(allBtn && allBtn.textContent === 'All ways to get more');
-allBtn.click();
-assert.strictEqual(asked, 1);
-/* nothing to suggest */
-const p0 = document.createElement('div');
-renderLevers(p0, Object.assign({}, ctx, { levers: [] }));
-assert.strictEqual(all(p0, 'dc-lev-none')[0].textContent, NONE);
-assert.strictEqual(NONE, 'By these figures, nothing here would add R 100 or more a year.');
-assert.strictEqual(all(p0, 'dc-lev-card').length, 0);
-/* no heading when the page draws its own */
-const pn = document.createElement('div');
-renderLevers(pn, Object.assign({}, ctx, { heading: false }));
-assert.strictEqual(all(pn, 'dc-lev-h').length, 0);
-delete global.document;
+// ── the cards (React, on happy-dom) ────────────────────────────────────
+const env = require('./_react-env.cjs');
+const { mount, leversOpen: OPEN } = env.load('tests/_parts-entry.jsx');
+const cls = (n, c) => env.all(n, '.' + c);
+(async () => {
+  const ctx = { s: settings(), period: 'annual', levers: sam };
+  const v = mount('Levers', ctx);
+  const panel = v.host;
+  assert.strictEqual(panel.children.length, 1, 'one section, no wrapper of its own');
+  assert.strictEqual(panel.firstChild.tagName, 'SECTION');
+  assert.strictEqual(panel.firstChild.className, 'dc-lev');
+  assert.strictEqual(cls(panel, 'dc-lev-h')[0].tagName, 'H2');
+  assert.strictEqual(cls(panel, 'dc-lev-h')[0].textContent, HEADING, 'the heading');
+  assert.strictEqual(HEADING, 'What would add more, by these figures');
+  assert.strictEqual(cls(panel, 'dc-lev-card').length, sam.length, 'one card per lever');
+  const first = cls(panel, 'dc-lev-card')[0];
+  assert.ok(first.classList.contains('is-' + sam[0].kind), 'the card says its kind');
+  assert.strictEqual(cls(first, 'dc-lev-title')[0].textContent, sam[0].title);
+  assert.strictEqual(cls(first, 'dc-lev-line')[0].textContent, sam[0].line);
+  assert.ok(/a year more$/.test(cls(first, 'dc-lev-fig')[0].textContent), 'figure says "a year more"');
+  assert.strictEqual(env.text(cls(first, 'dc-lev-amt')[0]), env.text({ textContent: figureOf(sam[0], ctx).amount }), 'the figure is figureOf');
+  const btn = cls(first, 'dc-lev-btn')[0];
+  assert.strictEqual(btn.tagName, 'BUTTON');
+  assert.strictEqual(btn.type, 'button');
+  assert.ok(btn.textContent.includes('How it works'), 'the button is named');
+  const body = cls(first, 'dc-lev-body')[0];
+  assert.ok(body.id, 'the body has an id');
+  assert.strictEqual(btn.getAttribute('aria-controls'), body.id);
+  assert.strictEqual(new Set(cls(panel, 'dc-lev-body').map(b => b.id)).size, sam.length, 'each body has its own id');
+  assert.strictEqual(btn.getAttribute('aria-expanded'), 'false');
+  assert.strictEqual(body.hidden, true, 'what to do waits behind the button');
+  assert.strictEqual(cls(body, 'dc-lev-how')[0].textContent, sam[0].how);
+  assert.strictEqual(btn.querySelector('[data-icon]').getAttribute('data-icon'), 'chevron-down');
+  env.click(btn); await env.tick();
+  assert.strictEqual(btn.getAttribute('aria-expanded'), 'true');
+  assert.strictEqual(body.hidden, false, 'the button opens it');
+  assert.strictEqual(btn.querySelector('[data-icon]').getAttribute('data-icon'), 'chevron-up', 'the chevron turns');
+  assert.ok(OPEN.has(sam[0].id), 'kept by lever id');
+  /* the page drawing itself again (after a save) keeps it open */
+  v.rerender(Object.assign({}, ctx, { levers: run(settings()) }));
+  await env.tick();
+  assert.strictEqual(cls(cls(panel, 'dc-lev-card')[0], 'dc-lev-body')[0].hidden, false, 'still open after a redraw');
+  /* and so does a fresh mount (a tab switch) */
+  const again = mount('Levers', ctx);
+  assert.strictEqual(cls(cls(again.host, 'dc-lev-card')[0], 'dc-lev-body')[0].hidden, false, 'still open after a tab switch');
+  again.unmount();
+  env.click(cls(panel, 'dc-lev-btn')[0]); await env.tick();
+  assert.strictEqual(cls(panel, 'dc-lev-body')[0].hidden, true, 'and closes it');
+  assert.ok(!OPEN.has(sam[0].id));
+  v.unmount();
+  /* a month at a time */
+  const f = figureOf({ gain: 1200 }, { period: 'monthly' });
+  assert.strictEqual(f.label, 'a month more');
+  assert.strictEqual(f.amount.replace(/\s/g, ' '), 'R 100');
+  assert.strictEqual(figureOf({ gain: 1200 }, { period: 'annual' }).label, 'a year more');
+  assert.strictEqual(figureOf({ gain: 1200 }, { period: 'annual', money: v2 => 'X' + v2, per: v2 => v2 / 2 }).amount, 'X600', 'ctx.money and ctx.per are used');
+  const pm = mount('Levers', Object.assign({}, ctx, { period: 'monthly' }));
+  assert.ok(/a month more$/.test(cls(pm.host, 'dc-lev-fig')[0].textContent), 'the monthly page says "a month more"');
+  pm.unmount();
+  /* the Overview's top three, and a way to all of them */
+  let asked = 0;
+  const p3 = mount('Levers', Object.assign({}, ctx, { limit: 3, onAll: () => { asked++; } }));
+  assert.strictEqual(cls(p3.host, 'dc-lev-card').length, 3, 'limit 3');
+  const allBtn = cls(p3.host, 'dc-lev-all')[0];
+  assert.ok(allBtn && allBtn.textContent === 'All ways to get more');
+  assert.strictEqual(allBtn.type, 'button');
+  env.click(allBtn); await env.tick();
+  assert.strictEqual(asked, 1);
+  p3.unmount();
+  /* no onAll: no button, even when there are more */
+  const p3n = mount('Levers', Object.assign({}, ctx, { limit: 3 }));
+  assert.strictEqual(cls(p3n.host, 'dc-lev-all').length, 0, 'no onAll: no "All ways" button');
+  p3n.unmount();
+  /* nothing to suggest */
+  const p0 = mount('Levers', Object.assign({}, ctx, { levers: [] }));
+  assert.strictEqual(cls(p0.host, 'dc-lev-none')[0].textContent, NONE);
+  assert.strictEqual(NONE, 'By these figures, nothing here would add R 100 or more a year.');
+  assert.strictEqual(cls(p0.host, 'dc-lev-card').length, 0);
+  p0.unmount();
+  /* no heading when the page draws its own; other heading text when given */
+  const pn = mount('Levers', Object.assign({}, ctx, { heading: false }));
+  assert.strictEqual(cls(pn.host, 'dc-lev-h').length, 0);
+  pn.unmount();
+  const pt = mount('Levers', Object.assign({}, ctx, { heading: 'Other words' }));
+  assert.strictEqual(cls(pt.host, 'dc-lev-h')[0].textContent, 'Other words');
+  pt.unmount();
 
-console.log(`levers: ${sam.length} levers for the made-up household (${ids(sam).join(', ')}) — all checks pass`);
+  console.log(`levers: ${sam.length} levers for the made-up household (${ids(sam).join(', ')}) — all checks pass`);
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });

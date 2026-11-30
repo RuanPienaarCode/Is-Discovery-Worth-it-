@@ -194,10 +194,16 @@ assert.ok(leverCount > 0, 'the households reach at least one lever');
 /* ── 2. every string literal in src/ ────────────────────────────────── */
 const SRC = path.join(__dirname, '..', 'src');
 const literal = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g;
-for (const f of fs.readdirSync(SRC).filter(x => x.endsWith('.js'))) {
-  const code = fs.readFileSync(path.join(SRC, f), 'utf8')
+for (const f of fs.readdirSync(SRC, { recursive: true }).map(String).filter(x => /\.jsx?$/.test(x))) {
+  let code = fs.readFileSync(path.join(SRC, f), 'utf8')
     .replace(/\/\*[\s\S]*?\*\//g, '')
     .replace(/^\s*\/\/.*$/gm, '');
+  /* JSX text between tags is words on the page too: scan it, and take it
+     out before looking for quoted literals (its apostrophes are not quotes) */
+  if (f.endsWith('.jsx')) {
+    code = code.replace(/\{\/\*[\s\S]*?\*\/\}/g, '');
+    code = code.replace(/>([^<>{}]*[A-Za-z][^<>{}]*)</g, (m, t) => { if (/\s/.test(t.trim())) scan(`src/${f}`, t.trim()); return '><'; });
+  }
   for (const lit of code.match(literal) || []) {
     const text = lit.slice(1, -1);
     if (!/\s/.test(text)) continue; // identifiers, keys, class names
@@ -211,8 +217,8 @@ for (const f of fs.readdirSync(SRC).filter(x => x.endsWith('.js'))) {
 assert.ok(/not financial advice/i.test(NOTICE_LINE) && /not affiliated/i.test(NOTICE_LINE));
 assert.ok(noticeMore('2026-11-03').some(t => /licensed financial adviser/.test(t)), 'the disclaimer names a licensed financial adviser');
 assert.ok(noticeMore('2026-11-03').some(t => /your statements/.test(t) && /published prices/.test(t)), 'the disclaimer states the basis');
-const bl = fs.readFileSync(path.join(SRC, 'bottom-line.js'), 'utf8');
-const foot = bl.slice(bl.indexOf('function renderFoot'), bl.indexOf('function renderFoot') + 900);
+const bl = fs.readFileSync(path.join(SRC, 'ui/blocks.jsx'), 'utf8');
+const foot = bl.slice(bl.indexOf('export function Foot'), bl.indexOf('export function Foot') + 900);
 assert.ok(/NOTICE_LINE/.test(foot) && /noticeMore/.test(foot), 'the footer on every tab carries the full notice and its disclaimer');
 const onb = fs.readFileSync(path.join(SRC, 'onboarding.js'), 'utf8');
 assert.ok(/NOTICE_LINE/.test(onb), 'the onboarding end screen carries the notice');

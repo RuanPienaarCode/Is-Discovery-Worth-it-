@@ -15,3 +15,6 @@ _preview/obsidian-app.css
 # while testing hold real figures: never commit them
 data.json
 *.statement.csv
+
+# screenshots from scripts/shots.mjs
+_preview/shots/

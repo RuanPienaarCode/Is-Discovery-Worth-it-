@@ -5,6 +5,7 @@
    off (even after a restart, from data.json) puts the person's own settings
    back; the summary note is written, opened in a new tab and announced; and
    with nothing to summarise only a Notice is shown. */
+require('./_jsx.cjs');
 const assert = require('node:assert');
 const Module = require('node:module');
 const path = require('node:path');
