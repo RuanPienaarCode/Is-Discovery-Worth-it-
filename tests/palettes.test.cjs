@@ -11,7 +11,9 @@
    5. Midnight is the default (29 Nov 2026, replacing Meadow); the Discovery
       colours are the base with no class, still offered;
    6. Midnight's own pairs: white on both stops of its main button, the
-      badge icon on every product fill. */
+      badge icon on every product fill;
+   7. Discovery app's own pairs: line icons, menu words, white on the navy
+      label, switch words on the track, graph colours, words on the wash. */
 const assert = require('node:assert');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -19,7 +21,7 @@ const path = require('node:path');
 const root = path.join(__dirname, '..');
 const { PALETTES, BASE_PALETTE, DEFAULT_PALETTE, paletteOf, applyPalette } = require('../src/palettes');
 const { DEFAULT_SETTINGS } = require('../src/constants');
-const css = ['src/css/palettes.css', 'src/css/midnight.css'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
+const css = ['src/css/palettes.css', 'src/css/midnight.css', 'src/css/app.css'].map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n').replace(/\/\*[\s\S]*?\*\//g, '');
 
 /* ── colour maths (WCAG 2.x) ── */
 const hex = h => { h = h.replace('#', ''); return [0, 2, 4].map(i => parseInt(h.slice(i, i + 2), 16)); };
@@ -94,6 +96,19 @@ for (const p of PALETTES.slice(1)) {
       check('open tab', c('--dc-text'), c('--dc-surface-3'), 'open tab pill', 4.5);
       for (const x of PRODUCTS) check(`${x} badge icon`, c('--mn-badge-ink'), c(`--c-${x}`), 'badge', 3);
       check('badge icon', WHITE, c('--dc-navy'), 'plain badge', 3);
+    }
+    if (p.id === 'app') {
+      for (const [n, b] of bgs) check('line icon', c('--ap-icon'), b, n, 3);
+      check('menu item', c('--ap-tab'), c('--dc-rail'), 'rail', 4.5);
+      check('open menu item', c('--ap-tab-on'), c('--dc-surface-2'), 'open tab', 4.5);
+      check('white', WHITE, c('--ap-label'), 'navy label', 4.5);
+      check('switch word', c('--dc-muted'), c('--ap-track'), 'switch track', 4.5);
+      for (const k of ['--ap-chart-paid', '--ap-chart-back', '--ap-chart-line']) check(k, c(k), c('--dc-surface'), 'card', 3);
+      for (const stop of /#[0-9a-f]{6}/gi[Symbol.match](t['--ap-wash'])) {
+        check('wash words', c('--ap-wash-text'), hex(stop), 'wash', 4.5);
+        check('wash text-2', c('--dc-text-2'), hex(stop), 'wash', 4.5);
+        check('wash quiet', dark ? c('--dc-muted') : hex('#4a4a50'), hex(stop), 'wash', 4.5);
+      }
     }
   }
 }
