@@ -6,6 +6,7 @@
    state field; a change in the offers folder refreshes the page; the
    people list is never the default's own array. And the made-up offers
    fill every group for the example household. */
+require('./_jsx.cjs');
 const assert = require('node:assert');
 const Module = require('node:module');
 const path = require('node:path');

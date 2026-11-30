@@ -105,9 +105,10 @@ const rowsOf = (files, re) => Object.values(files).join('\n').split('\n').filter
   for (const l of r.st.lines) if (l.source === 'measured') assert.strictEqual(M.typedSource(l.source), 'entered', `${l.key}: measured is shown as entered`);
   assert.strictEqual(M.typedSource('estimated'), 'estimated', 'an estimate stays an estimate');
   assert.strictEqual(M.typedSource('statement'), 'statement', 'the Miles statement stays the Miles statement');
-  const page = fs.readFileSync(path.join(__dirname, '../src/bottom-line.js'), 'utf8');
-  assert.ok(/entered: 'You entered'/.test(page), 'the entered badge reads "You entered"');
-  assert.ok(/typed\(\) \? typedSource\(o\.source\)/.test(page), 'the page relabels sources when the numbers were typed');
+  const words = fs.readFileSync(path.join(__dirname, '../src/page-words.js'), 'utf8');
+  const page = fs.readFileSync(path.join(__dirname, '../src/ui/blocks.jsx'), 'utf8');
+  assert.ok(/entered: 'You entered'/.test(words), 'the entered badge reads "You entered"');
+  assert.ok(/source && dc\.typed\(\) \? typedSource\(source\)/.test(page), 'the page relabels sources when the numbers were typed');
   const summary = M.manualWords(summaryMarkdown({ st: r.st, pr: r.pr, verdicts: r.verdicts, sw: null, s, now: NOW, market: marketAge(NOW), levers: [], version: 'test' }) || '');
   assert.ok(!/your statements/i.test(summary), 'the summary note says nothing about statements');
 

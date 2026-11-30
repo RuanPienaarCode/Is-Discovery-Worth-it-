@@ -99,6 +99,8 @@ if (q.get('typed')) {
     manual: { ...MANUAL_DEFAULTS, done: true, cardSpend: 12000, checkers: 2500, woolworths: 1200, pnp: 800, clicks: 350, dischem: 0, fuel: 1800,
       interest: 15, health: 6200, claims: 2400, gym: 400, flights: 4800, gap: 220, gapInHealth: true, insure: 1300, life: 700 } };
   applyManual(settings);
+  /* ?ask=1: the typed-number questions, not yet finished */
+  if (q.get('ask')) settings.manual.done = false;
 }
 if (q.get('pal')) settings.palette = q.get('pal');
 /* ?sample=1: the example is already on, over the fresh settings */

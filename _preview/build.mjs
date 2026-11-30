@@ -19,6 +19,8 @@ await esbuild.build({
   format: 'iife',
   platform: 'browser',
   target: 'safari15',
+  jsx: 'automatic',
+  define: { 'process.env.NODE_ENV': '"production"' },
   alias: {
     obsidian: join(here, 'obsidian-stub.js'),
     '@codemirror/view': join(here, 'cm-stub.js'),

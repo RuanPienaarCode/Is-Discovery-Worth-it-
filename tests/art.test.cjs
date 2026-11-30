@@ -37,7 +37,6 @@ Module._load = function (request, ...rest) {
 };
 const art = require(path.join(root, 'src/art.js'));
 const { brandLogo, productLogo } = require(path.join(root, 'src/logos.js'));
-const { renderWelcome } = require(path.join(root, 'src/welcome.js'));
 Module._load = origLoad;
 
 const SVG = 'http://www.w3.org/2000/svg';
@@ -90,28 +89,83 @@ for (const id of art.PRODUCTS) {
 
 // 3. no borrowed pictures
 assert.ok(!fs.existsSync(path.join(root, 'src/assets.js')), 'src/assets.js is gone');
-for (const f of ['art.js', 'logos.js', 'welcome.js']) {
+for (const f of ['art.js', 'logos.js', 'welcome.js', 'ui/Welcome.jsx', 'ui/WelcomeArt.jsx']) {
   const text = fs.readFileSync(path.join(root, 'src', f), 'utf8');
   assert.ok(!/data:image|\.png|\.jpe?g|\.webp|require\(['"]\.\/assets/.test(text), `${f}: no picture files or data: URIs`);
   assert.ok(!/['"]img['"]/.test(text), `${f}: no <img>`);
 }
 
-// 4. welcome
-const page = new Node('div');
-let ready = 0;
-const sec = renderWelcome(page, { onEnter() {}, onSkip() {}, onReady() { ready++; } });
-assert.strictEqual(ready, 1, 'onReady runs once');
-assert.ok(cls(sec).includes('dc-welcome') && cls(sec).includes('is-ready'));
-const all = sec.all();
-const text = all.map(n => n.textContent).join('|');
-assert.ok(text.includes('Is Discovery Worth It?'), 'eyebrow');
-assert.ok(all.some(n => n.attrs['aria-label'] === 'Welcome' && n.tagName === 'h1'), 'heading');
-assert.ok(text.includes('Is Discovery worth what you pay?'), 'subtitle');
-assert.ok(text.includes('Let\'s find out'), 'primary button');
-const pic = all.find(n => cls(n).includes('dc-hello-art'));
-assert.ok(pic && pic.getAttribute('viewBox') === '0 0 400 300' && pic.getAttribute('aria-hidden') === 'true', 'welcome picture');
-for (const id of art.PRODUCTS) assert.ok(pic.all().some(n => cls(n).includes('dc-art-' + id) && cls(n).includes('dc-hello-coin')), `welcome drops a ${id} coin into the pan`);
-assert.ok(pic.all().some(n => cls(n).includes('dc-hello-coin') && cls(n).includes('is-cost')), 'welcome drops the cost coin');
-assert.ok(pic.all().some(n => cls(n).includes('dc-hello-tick')) && pic.all().some(n => cls(n).includes('dc-hello-ask')), 'the question at the pivot and its tick');
-assert.ok(!pic.all().some(n => n.tagName === 'text' && n.textContent !== 'R'), 'the only text in the picture is the rand sign');
-setTimeout(() => { assert.strictEqual(ready, 1, 'onReady still once after the timer'); console.log('art OK'); }, 200);
+// 4. welcome (src/ui/Welcome.jsx, drawn by React under happy-dom)
+delete global.document;
+delete global.requestAnimationFrame;
+const env = require('./_react-env.cjs');
+const S = env.load('tests/_screens-entry.jsx');
+(async () => {
+  let ready = 0, entered = 0, skipped = 0;
+  assert.strictEqual(S.welcomeWasShown(), false, 'not shown before it is drawn');
+  const { host, unmount } = S.mount('Welcome', { onEnter() { entered++; }, onSkip() { skipped++; }, onReady() { ready++; } });
+  assert.strictEqual(S.welcomeWasShown(), true, 'drawing it marks it shown (the questions then skip their intro)');
+  const sec = host.querySelector('section');
+  assert.ok(sec && sec.classList.contains('dc-welcome') && sec.classList.contains('dc-hello'));
+  await env.sleep(200);
+  assert.strictEqual(ready, 1, 'onReady runs once');
+  assert.ok(sec.classList.contains('is-ready'), 'is-ready once the layout settled');
+  const text = env.text(sec);
+  assert.ok(text.includes('Is Discovery Worth It?'), 'eyebrow');
+  const h1 = sec.querySelector('h1');
+  assert.ok(h1 && h1.getAttribute('aria-label') === 'Welcome' && h1.id === 'dc-hello-h1' && sec.getAttribute('aria-labelledby') === 'dc-hello-h1', 'heading');
+  assert.deepStrictEqual(env.all(h1, '.dc-hello-ch').map(n => n.textContent + n.style.getPropertyValue('--i')), [...'Welcome'].map((c, i) => c + i), 'one span per letter, each with its --i');
+  assert.ok(text.includes('Is Discovery worth what you pay?'), 'subtitle');
+  assert.ok(text.includes('Let\'s find out'), 'primary button');
+  const pic = sec.querySelector('.dc-hello-art');
+  const cl = n => (n.getAttribute('class') || '').split(' ');
+  const inPic = sel => env.all(pic, sel);
+  assert.ok(pic && pic.namespaceURI === SVG && pic.getAttribute('viewBox') === '0 0 400 300' && pic.getAttribute('aria-hidden') === 'true', 'welcome picture');
+  for (const id of art.PRODUCTS) assert.ok(inPic('g').some(n => cl(n).includes('dc-art-' + id) && cl(n).includes('dc-hello-coin')), `welcome drops a ${id} coin into the pan`);
+  assert.ok(inPic('g').some(n => cl(n).includes('dc-hello-coin') && cl(n).includes('is-cost')), 'welcome drops the cost coin');
+  assert.ok(inPic('.dc-hello-tick').length && inPic('.dc-hello-ask').length, 'the question at the pivot and its tick');
+  assert.ok(!inPic('text').some(n => n.textContent !== 'R'), 'the only text in the picture is the rand sign');
+  assert.ok(!sec.querySelector('img'), 'no <img>');
+  /* the picture is drawn node for node as art.js drawWelcomeArt draws it */
+  {
+    const old = art.drawWelcomeArt(null);
+    const sig = n => n.tagName.toLowerCase() + '[' + Array.from(n.attributes).map(a => a.name + '=' + (a.name === 'style' ? a.value.replace(/\s|;$/g, '') : a.value)).sort().join(',') + ']' + (n.children.length ? '(' + Array.from(n.children).map(sig).join('') + ')' : n.textContent);
+    assert.strictEqual(sig(pic), sig(old), 'WelcomeArt.jsx draws the same picture as drawWelcomeArt');
+  }
+  /* the disclaimer waits behind its button */
+  const more = sec.querySelector('.dc-hello-notice-btn');
+  const body = sec.querySelector('#dc-hello-notice-more');
+  assert.strictEqual(more.getAttribute('aria-expanded'), 'false');
+  assert.strictEqual(body.hidden, true);
+  env.click(more); await env.tick();
+  assert.strictEqual(more.getAttribute('aria-expanded'), 'true');
+  assert.strictEqual(body.hidden, false);
+  assert.ok(/Hide the disclaimer/.test(more.textContent));
+  env.click(sec.querySelector('.dc-hello-skip')); await env.tick();
+  assert.strictEqual(skipped, 1, '"Do not show this again" calls onSkip');
+  env.click(sec.querySelector('.dc-hello-go')); await env.tick();
+  assert.ok(sec.classList.contains('is-leaving'), 'it fades out');
+  assert.strictEqual(entered, 0, 'onEnter waits for the fade');
+  await env.sleep(400);
+  assert.strictEqual(entered, 1, 'then onEnter');
+  assert.strictEqual(ready, 1, 'onReady still once after the timer');
+
+  /* closing the page mid-fade: unmounting (or stopWelcome) clears the timer */
+  {
+    let e2 = 0;
+    const w = S.mount('Welcome', { onEnter() { e2++; }, onSkip() {}, onReady() {} });
+    env.click(w.host.querySelector('.dc-hello-go')); await env.tick();
+    w.unmount();
+    await env.sleep(400);
+    assert.strictEqual(e2, 0, 'no onEnter after the screen has gone');
+    const w2 = S.mount('Welcome', { onEnter() { e2++; }, onSkip() {}, onReady() {} });
+    env.click(w2.host.querySelector('.dc-hello-go')); await env.tick();
+    S.stopWelcome();
+    await env.sleep(400);
+    assert.strictEqual(e2, 0, 'stopWelcome() clears the timer of the screen on show');
+    w2.unmount();
+  }
+  unmount();
+  console.log('art OK');
+  process.exit(0);
+})().catch(e => { console.error(e); process.exit(1); });
